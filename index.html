@@ -135,6 +135,7 @@ button.pl{background:none;border:none;padding:0;min-height:0;font:inherit;color:
 #asklog p{margin:0 0 8px}#asklog .me{text-align:right;color:var(--accent);font-weight:700}
 #askform{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}#askform input{flex:1}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.8em;color:var(--muted);white-space:normal}.stack td:empty{display:none}}
+input.pin{-webkit-text-security:disc;text-security:disc;letter-spacing:.2em}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');const h=t.tHead||t;c.dataset.l=h.rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -499,19 +500,19 @@ document.addEventListener('submit', async e => {
   if (e.target.id === 'quickform-go') {
     e.preventDefault();
     const q = jget('ffhub_quick'); if (!q) return;
-    if (q.pin && pinHash(q.username, $('#quickpin').value.trim()) !== q.pin) { $('#pinmsg').textContent = 'That PIN does not match.'; return; }
+    if (q.pin && pinHash(q.username, $('#quickpin').value.replace(/\D/g,'')) !== q.pin) { $('#pinmsg').textContent = 'That PIN does not match.'; return; }
     store.set('ffhub_username', q.username); store.set('ffhub_unlock', q.pin ? q.username.toLowerCase() : '');
     if (S.lock && q.pin) await openVault($('#quickpin').value.trim());
     location.hash = 'overview'; render(); refresh(); return;
   }
   if (e.target.id === 'quickform') {
     e.preventDefault();
-    const label = $('#quicklabel').value.trim() || store.get('ffhub_username'), pin = $('#quickpinset').value.trim();
-    if (pin && !/^\d{4,6}$/.test(pin)) { $('#quickmsg').textContent = 'A PIN is 4 to 6 digits, or leave it empty.'; return; }
+    const label = $('#quicklabel').value.trim() || store.get('ffhub_username'), pin = $('#quickpinset').value.replace(/\D/g,'');
+    if (pin && !/^\d{4,6}$/.test(pin)) { quickErr('A PIN is 4 to 6 digits, or leave the box empty.'); return; }
     const u = store.get('ffhub_username'), old = jget('ffhub_quick');
     const keep = !pin && old?.pin && String(old.username).toLowerCase() === u.toLowerCase();
-    if (!jset('ffhub_quick', { username:u, label, pin: pin ? pinHash(u, pin) : keep ? old.pin : null })) { $('#quickmsg').textContent = 'This browser would not save it (private browsing?). Nothing was saved.'; return; }
-    document.activeElement?.blur(); S.quickSaved = pin ? 'with your new PIN' : keep ? 'with your PIN unchanged' : 'with no PIN'; render(); return;
+    if (!jset('ffhub_quick', { username:u, label, pin: pin ? pinHash(u, pin) : keep ? old.pin : null })) { quickErr('This browser would not save it (private browsing?). Nothing was saved.'); return; }
+    document.activeElement?.blur(); S.quickSaved = pin ? 'with your new PIN' : keep ? 'with your PIN unchanged' : 'with no PIN'; render(); document.getElementById('quicksaved')?.scrollIntoView({block:'center'}); return;
   }
   if (e.target.id === 'vaultform') {
     e.preventDefault();
@@ -553,7 +554,7 @@ function viewSignIn(){
   const quick = q ? `<div class="card box">
       <h2>${esc(q.label)} account</h2>
       <p class="meta">Quick sign-in saved on this device for ${esc(q.username)}.</p>
-      <form id="quickform-go">${q.pin ? `<input id="quickpin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN" aria-label="PIN">` : ''}
+      <form id="quickform-go">${q.pin ? `<input id="quickpin" class="pin" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6" placeholder="PIN" aria-label="PIN">` : ''}
       <button class="primary">Open my hub</button></form>
       <p id="pinmsg" class="inj" role="alert"></p>
     </div>` : '';
@@ -842,6 +843,51 @@ function bestLineup(slots, pool){
   }
   return Math.round(total * 100) / 100;
 }
+
+// ---------- Playoff race: told once, on the last week of the regular season ----------
+const ORD = n => n + ({1:'st',2:'nd',3:'rd'}[n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
+const NUMW = ['zero','one','two','three','four','five','six'];
+async function playoffStory(l, week, m, pr, info){
+  const p = S.pull, me = l.my_roster_id, k = l.settings.playoff_teams, sc = l.scoring || {}, team = {}; l.standings.forEach(r => team[r.roster_id] = r.team_name);
+  const br = await sleeper(`/league/${l.league_id}/winners_bracket`).catch(() => null), inSet = new Set();
+  (br || []).forEach(x => [x.t1, x.t2].forEach(t => Number.isInteger(t) && inSet.add(t)));
+  if (!inSet.size) l.standings.filter(r => r.rank <= k).forEach(r => inSet.add(r.roster_id));
+  const recW = r => r.wins + r.ties / 2, rec = r => `${r.wins}-${r.losses}${r.ties ? '-' + r.ties : ''}`, mine = l.standings.find(r => r.roster_id === me);
+  if (!mine) return null;
+  const game = (mm, rid) => { const a = mm.find(x => x.roster_id === rid); const b = a && a.matchup_id != null ? mm.find(x => x.matchup_id === a.matchup_id && x.roster_id !== rid) : null; return a && b ? [a, b] : null; };
+  const projTot = (x, prw) => Math.round((x.starters || []).filter(id => id && id !== '0').reduce((t, id) => t + leaguePts(prw[id], sc), 0) * 10) / 10;
+  if (!inSet.has(me)) {
+    const cut = Math.min(...l.standings.filter(r => inSet.has(r.roster_id)).map(recW)), short = cut - recW(mine);
+    const weeks = [week - 2, week - 1].filter(w => w >= 1);
+    const prev = await Promise.all(weeks.map(w => Promise.all([sleeper(`/league/${l.league_id}/matchups/${w}`), projections(p.season, w).catch(() => ({}))])));
+    const ups = [...prev.map((x, i) => [weeks[i], ...x]), [week, m, pr]].map(([w, mm, prw]) => { const g = game(mm || [], me); if (!g || g[0].points >= g[1].points) return null;
+      const d = projTot(g[0], prw) - projTot(g[1], prw); return d >= 10 ? { w, opp:team[g[1].roster_id], d, a:g[0].points, b:g[1].points } : null; }).filter(Boolean);
+    const gap = short <= 0 ? 'on tiebreaks' : `${NUMW[Math.ceil(short)] || Math.ceil(short)} win${Math.ceil(short) === 1 ? '' : 's'} short of the last spot`;
+    let t = `Missed the playoffs at ${rec(mine)}, ${gap}.`;
+    if (ups.length === 1) t += ` It got away in week ${ups[0].w}: projected to beat ${esc(ups[0].opp)} by ${ups[0].d.toFixed(1)}, lost ${ups[0].a}–${ups[0].b}.`;
+    else if (ups.length > 1) t += ` ${NUMW[ups.length][0].toUpperCase() + NUMW[ups.length].slice(1)} that got away, each one projected as a win: ${ups.map(u => `week ${u.w} vs ${esc(u.opp)} (+${u.d.toFixed(1)}, lost ${u.a}–${u.b})`).join('; ')}.`;
+    return { made:false, text:t };
+  }
+  const myG = game(m, me), won = myG && myG[0].points > myG[1].points;
+  const bubble = l.standings.filter(r => !inSet.has(r.roster_id)).sort((a, b) => recW(b) - recW(a) || b.points_for - a.points_for)[0];
+  const bg = bubble && game(m, bubble.roster_id), bubbleLost = bg && bg[0].points < bg[1].points && recW(bubble) >= recW(mine) - 1;
+  let t = `In at ${rec(mine)}.`;
+  if (bubbleLost) {
+    t = `${won ? 'You won, and your' : 'Your'} playoff spot was sealed when ${esc(team[bg[1].roster_id])} beat ${esc(bubble.team_name)} ${bg[1].points}–${bg[0].points}.`;
+    const tx = (await Promise.all(Array.from({ length:week }, (_, i) => sleeper(`/league/${l.league_id}/transactions/${i + 1}`).catch(() => [])))).flat()
+      .filter(x => x.type === 'trade' && x.status === 'complete' && (x.roster_ids || []).includes(me) && x.roster_ids.includes(bubble.roster_id));
+    const sent = new Set(), picks = [];
+    tx.forEach(x => { Object.entries(x.adds || {}).forEach(([pid, rid]) => { if (rid === bubble.roster_id && x.drops?.[pid] === me) sent.add(pid); });
+      (x.draft_picks || []).forEach(d => { if (d.owner_id === me && d.previous_owner_id === bubble.roster_id) picks.push(d); }); });
+    const started = [...sent].filter(id => (bg[0].starters || []).includes(id)).map(id => `${esc(info(id).name)} (${Math.round((bg[0].players_points?.[id] || 0) * 100) / 100})`);
+    if (started.length) t += ` Your deadline deals helped: they started ${started.join(' and ')}, ${started.length > 1 ? 'both ' : ''}from you, and lost by ${(bg[1].points - bg[0].points).toFixed(2)}.`;
+    if (picks.length) { const hi = picks.filter(d => d.round <= 2).sort((a, b) => a.season - b.season || a.round - b.round).map(d => `${d.season} ${ORD(d.round)}`);
+      const lo = {}; picks.filter(d => d.round > 2).forEach(d => lo[d.round] = (lo[d.round] || 0) + 1);
+      const parts = [...hi, ...Object.entries(lo).map(([r, n]) => n === 1 ? `a ${ORD(+r)}` : `${NUMW[n] || n} ${ORD(+r)}s`)];
+      t += ` You also came away with their ${parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0]}.`; }
+  } else if (won) t = `Clinched with a win, in at ${rec(mine)}.`;
+  return { made:true, text:t };
+}
 const GRADES = [[.92,'A+'],[.83,'A'],[.75,'A-'],[.67,'B+'],[.58,'B'],[.5,'B-'],[.42,'C+'],[.33,'C'],[.25,'C-'],[.12,'D'],[-1,'F']];
 async function loadRundown(week){
   const p = S.pull, key = `${p.read_at}|${week}`;
@@ -881,6 +927,9 @@ async function loadRundown(week){
         left: Math.round((max - me.points) * 100) / 100, grade, rank, n, star, beat, miss, benchBest, awards,
         top:{ name:team[top.roster_id], pts:top.points } };
     });
+    await Promise.all(out.map(async (r, i) => { const l = r.l, pw = l.settings?.playoff_week_start;
+      if (r.none || !pw || week !== pw - 1 || !l.settings.playoff_teams) return;
+      try { r.story = await playoffStory(l, week, ms[i] || [], pr, info); } catch { r.story = null; } }));
     if (S.pull?.read_at === p.read_at) S.rundown = { status:'ok', key, week, rows:out, read_at:new Date().toISOString() };
   } catch (e) { S.rundown = { status:'failed', key, week, error:e.message }; }
   if (S.tab === 'pressbox') render();
@@ -921,7 +970,9 @@ function sweepRundown(p){
       ${r.awards.length ? `<p style="margin:8px 0 0">🏅 ${r.awards.map(esc).join(' · ')}</p>` : ''}
       <div class="meta" style="margin-top:6px">Now ${rec(r.l.my_record)}, ${r.l.my_record ? `${r.l.my_record.rank} of ${r.l.my_record.of}` : ''} · ${leagueLink(r.l)}</div></div>`).join('');
   const none = S.rundown.rows.filter(r => r.none).map(r => esc(r.l.short_name));
-  return `${pick}<div class="card blurb" style="margin-bottom:14px;border-left:4px solid var(--gold)">${blurb}</div>
+  const stories = rows.filter(r => r.story), race = stories.length ? `<div class="card" style="margin-bottom:14px"><h3>🏁 Playoff race: the last regular-season week</h3>
+    ${stories.map(r => `<p style="margin:6px 0"><b>${esc(r.l.short_name)}</b> ${r.story.made ? '✅' : '❌'} ${r.story.text}</p>`).join('')}</div>` : '';
+  return `${pick}<div class="card blurb" style="margin-bottom:14px;border-left:4px solid var(--gold)">${blurb}</div>${race}
     <div class="card" style="margin-bottom:14px"><h3>How much of your best lineup you scored</h3><p class="meta" style="margin:0 0 6px">Points scored as a share of the best lineup you could have started from your own roster.</p>${meters}</div>
     <div class="grid">${cards}</div>
     ${none.length ? `<p class="meta">No game this week in: ${none.join(', ')} (bye or out of the playoffs).</p>` : ''}
@@ -1125,17 +1176,17 @@ function ownerCard(){
   if (!DIRECT) return '';
   if (S.vault) return `<h2>Owner tabs</h2><div class="card" style="max-width:520px"><p class="meta" style="margin-top:0">Unlocked on this device with your owner PIN.</p><button id="vaultlock">Lock them on this device</button></div>`;
   if (S.lock && S.pull?.user_id === OWNER_ID) return `<h2>Owner tabs</h2><div class="card" style="max-width:520px"><p class="meta" style="margin-top:0">Finance and the purple tabs open only with the owner PIN.</p>
-    <form id="vaultform" style="display:flex;gap:8px;flex-wrap:wrap"><input id="vaultpin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Owner PIN" aria-label="Owner PIN"><button class="primary">Unlock</button></form><p id="vaultmsg" class="inj" role="alert"></p></div>`;
+    <form id="vaultform" style="display:flex;gap:8px;flex-wrap:wrap"><input id="vaultpin" class="pin" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="12" placeholder="Owner PIN" aria-label="Owner PIN"><button class="primary">Unlock</button></form><p id="vaultmsg" class="inj" role="alert"></p></div>`;
   if (!S.lock && isOwner() && S.rules) return `<h2>Lock owner tabs to your PIN</h2><div class="card" style="max-width:520px">
     <p class="meta" style="margin-top:0">Makes a file that holds your owner data encrypted with this PIN. Once it is on the site, only this PIN opens Finance and the purple tabs, on any device. Use 6 digits or more, and not a PIN you use anywhere else.</p>
-    <form id="lockform" style="display:grid;gap:8px"><label>Owner PIN <input id="lockpin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12" style="width:100%"></label>
-    <label>Same PIN again <input id="lockpin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12" style="width:100%"></label>
+    <form id="lockform" style="display:grid;gap:8px"><label>Owner PIN <input id="lockpin" class="pin" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="12" style="width:100%"></label>
+    <label>Same PIN again <input id="lockpin2" class="pin" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="12" style="width:100%"></label>
     <div><button class="primary">Make the lock file</button></div><p id="lockmsg" class="meta" role="status"></p></form></div>`;
   return '';
 }
 
 function viewConnections(){
-  const p = S.pull; setTimeout(() => { S.quickSaved = null; }, 0);
+  const p = S.pull; if (S.quickSaved && !S.quickSavedAt) { S.quickSavedAt = Date.now(); setTimeout(() => { S.quickSaved = null; S.quickSavedAt = 0; if (location.hash === '#connections') render(); }, 10000); }
   return `<h1>Connections</h1><p class="sub">Read-only. No passwords. Nothing is ever written to a platform.</p>
     <table class="stack"><thead><tr><th>Platform</th><th>Account</th><th>Status</th></tr></thead><tbody>
     <tr><td>Sleeper</td><td>${esc(p ? p.username : store.get('ffhub_username') || '—')}</td><td>${p ? `Linked. Last read ${when(p.read_at)}` : S.failed ? 'Last refresh failed.' : 'Not read yet.'}</td></tr>
@@ -1143,20 +1194,22 @@ function viewConnections(){
     </tbody></table>
     ${SNAP ? '' : (() => { const q = jget('ffhub_quick'); return `
     <h2>Quick sign-in on this device</h2>
-    ${S.quickSaved ? `<div class="banner info" role="status" style="max-width:520px"><b>✓ Saved ${esc(S.quickSaved)}.</b> The "${esc(q?.label || '')} account" card is on the sign-in screen of this device.</div>` : ''}
+    ${S.quickSaved ? `<div id="quicksaved" class="banner info" role="status" style="max-width:520px"><b>✓ Saved ${esc(S.quickSaved)}.</b> The "${esc(q?.label || '')} account" card is on the sign-in screen of this device.</div>` : ''}
     <div class="card" style="max-width:520px">
       <p class="meta" style="margin-top:0">Puts a one-tap card for this account on the sign-in screen, on this device only. The PIN is optional. It keeps other people on this device out of your card, but it is a convenience lock, not real security: your Sleeper data is public to anyone who knows your username.</p>
       <form id="quickform" style="display:grid;gap:8px">
         <label>Card name <input id="quicklabel" value="${esc(q?.label || (S.pull?.username ?? store.get('ffhub_username')))}" style="width:100%"></label>
-        <label>PIN (4 to 6 digits${q?.pin ? '; leave empty to keep your PIN' : ', optional'}) <input id="quickpinset" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" style="width:100%"></label>
+        <label>PIN (4 to 6 digits${q?.pin ? '; leave empty to keep your PIN' : ', optional'}) <input id="quickpinset" class="pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" autocorrect="off" spellcheck="false" style="width:100%"></label>
         <div><button class="primary">${q ? 'Update quick sign-in' : 'Save quick sign-in'}</button> ${q ? '<button type="button" id="quickremove">Remove</button>' : ''}</div>
-        <p id="quickmsg" class="meta" role="status"></p>
+        <div id="quickmsg" role="alert"></div>
+        <p class="meta" style="margin:0">${q ? (q.pin ? '🔒 PIN is set on this card.' : 'No PIN on this card.') : 'No quick sign-in saved yet.'}</p>
       </form>
     </div>
     ${ownerCard()}
     <p><button id="signout">Sign out</button> <span class="meta">Back to the sign-in screen. Your league order, Monitor tags and quick sign-in stay on this device.</span></p>`; })()}`;
 }
 
+function quickErr(t){ const m = $('#quickmsg'); if (!m) return; m.innerHTML = `<div class="banner warn">${esc(t)}</div>`; m.scrollIntoView({block:'center'}); }
 function render(){
   const signedIn = SNAP || store.get('ffhub_username');
   $('#tabs').style.display = signedIn ? '' : 'none';
