@@ -305,7 +305,7 @@ async function directPull(u){
       return { league_id:id, name:nm, short_name:nm, platform:'sleeper', priority:999,
         link:`https://sleeper.com/leagues/${id}`, team_link:`https://sleeper.com/leagues/${id}/team`, read_at:new Date().toISOString(),
         status:L.status, season:L.season, total_rosters:L.total_rosters,
-        settings:{ league_type:({0:'redraft',1:'keeper',2:'dynasty'})[s.type] || 'unknown', playoff_week_start:s.playoff_week_start, playoff_teams:s.playoff_teams, waiver_budget:s.waiver_budget },
+        settings:{ league_type:({0:'redraft',1:'keeper',2:'dynasty',3:'guillotine'})[s.type] || 'other', playoff_week_start:s.playoff_week_start, playoff_teams:s.playoff_teams, waiver_budget:s.waiver_budget },
         roster_positions:L.roster_positions || [], scoring:L.scoring_settings || {},
         my_roster_id:my?.roster_id ?? null,
         my_record: me ? { wins:me.wins, losses:me.losses, ties:me.ties, rank:me.rank, of:rows.length, points_for:me.points_for, points_against:me.points_against } : null,
@@ -897,7 +897,7 @@ async function loadRundown(week){
     const out = p.leagues.map((l, i) => {
       const m = ms[i] || [], team = {}; l.standings.forEach(r => team[r.roster_id] = r.team_name);
       const me = m.find(x => x.roster_id === l.my_roster_id);
-      if (!me || !m.some(x => x.points)) return { l, none:true };
+      if (!me || !m.some(x => x.points) || !me.points) return { l, none:true };
       const opp = me.matchup_id != null ? m.find(x => x.matchup_id === me.matchup_id && x.roster_id !== me.roster_id) : null;
       const sc = l.scoring || {}, slots = (l.roster_positions || []).filter(x => !['BN','IR','TAXI'].includes(x));
       const pts = id => Math.round((me.players_points?.[id] || 0) * 100) / 100;
