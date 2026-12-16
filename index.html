@@ -110,6 +110,22 @@ a{color:var(--accent)}
 .step{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.step:first-of-type{border-top:0}
 .dot{width:12px;height:12px;border-radius:50%;flex:none;margin-top:4px}
 #askbtn{position:fixed;right:16px;bottom:16px;z-index:8;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+.srow{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:12px 6px;border-top:1px solid var(--line)}
+.srow.me{background:var(--soft);border-radius:10px}.srow.line{border-bottom:2px dashed var(--gold)}
+.srank{font-weight:700;font-size:18px;text-align:center}.sname,.srec{display:flex;flex-direction:column}.srec{text-align:right}.srec b{font-size:17px}
+.move{padding:12px 4px;border-top:1px solid var(--line)}.move .who{font-size:13px;color:var(--muted);margin-bottom:4px}
+.move .add,.move .drop{padding:2px 0}.move .add::before{content:'+ ';color:var(--good);font-weight:700}.move .drop::before{content:'− ';color:var(--bad);font-weight:700}
+.bid{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:0 6px;background:var(--soft);color:var(--accent);margin-left:4px}
+.posg{margin-top:12px}.posg h4{margin:0 0 2px;font-size:13px;color:var(--muted);letter-spacing:.04em}
+.slot{font-size:12px;border-radius:6px;padding:0 6px;border:1px solid var(--line);color:var(--muted)}.slot.starter{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rule b{color:var(--accent)}
+.meter{display:grid;grid-template-columns:1fr 48px;gap:2px 10px;align-items:center;padding:6px 0}.meter>span:first-child{grid-column:1/-1;font-size:14px}
+.meter .track{display:block;height:12px;border-radius:4px;background:var(--line);overflow:hidden}.meter .fill{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--accent)}
+.meter .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.grade{display:inline-block;min-width:34px;text-align:center;font-weight:800;border-radius:8px;padding:1px 6px;background:var(--soft);color:var(--accent)}
+.wl{display:inline-block;font-weight:800;border-radius:6px;padding:0 7px;font-size:13px}.wl.W{background:var(--good);color:#fff}.wl.L{background:var(--bad);color:#fff}.wl.T{background:var(--line)}
+.blurb{font-size:16px;line-height:1.55}
+.wkpick{display:flex;gap:8px;align-items:center;margin:0 0 10px}
 #psheet{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:420px;max-width:calc(100vw - 24px);background:var(--panel);border:2px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:14px;z-index:30}
 #psheet textarea{width:100%;min-height:64px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);margin:8px 0}
 button.pl{background:none;border:none;padding:0;min-height:0;font:inherit;color:inherit;text-align:left;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer;box-shadow:none}
@@ -492,9 +508,10 @@ document.addEventListener('submit', async e => {
     e.preventDefault();
     const label = $('#quicklabel').value.trim() || store.get('ffhub_username'), pin = $('#quickpinset').value.trim();
     if (pin && !/^\d{4,6}$/.test(pin)) { $('#quickmsg').textContent = 'A PIN is 4 to 6 digits, or leave it empty.'; return; }
-    const u = store.get('ffhub_username');
-    jset('ffhub_quick', { username:u, label, pin: pin ? pinHash(u, pin) : null });
-    $('#quickmsg').textContent = 'Saved. It shows on the sign-in screen of this device.'; return;
+    const u = store.get('ffhub_username'), old = jget('ffhub_quick');
+    const keep = !pin && old?.pin && String(old.username).toLowerCase() === u.toLowerCase();
+    if (!jset('ffhub_quick', { username:u, label, pin: pin ? pinHash(u, pin) : keep ? old.pin : null })) { $('#quickmsg').textContent = 'This browser would not save it (private browsing?). Nothing was saved.'; return; }
+    document.activeElement?.blur(); S.quickSaved = pin ? 'with your new PIN' : keep ? 'with your PIN unchanged' : 'with no PIN'; render(); return;
   }
   if (e.target.id === 'vaultform') {
     e.preventDefault();
@@ -603,53 +620,84 @@ function renderSheet(){
     <div style="display:flex;gap:8px;justify-content:space-between;align-items:center"><span class="meta">${m ? `On your Monitor list: ${EMOJI[m.tag]} ${TAG_WORD[m.tag]}` : 'Pick ✅ go, ⚠️ caution or ❌ no go'}</span><button id="sheetdone" class="primary">Done</button></div>`;
 }
 
+// League rules read from Sleeper's scoring settings, written in plain words. Anything unusual is in bold.
+function leagueRules(l){
+  const sc = l.scoring || {}, rp = l.roster_positions || [], st = l.settings || {}, out = [];
+  const n = v => Math.round(v * 100) / 100, plus = v => (v > 0 ? '+' : '') + n(v);
+  const r = sc.rec || 0;
+  out.push(['Catches', r >= 1 ? `Full PPR, ${n(r)} per catch` : r >= 0.5 ? `Half PPR, ${n(r)} per catch` : r > 0 ? `${n(r)} per catch` : 'Standard, no points per catch', false]);
+  ['te','rb','wr'].forEach(k => { if (sc['bonus_rec_' + k]) out.push([`${k.toUpperCase()} premium`, `${plus(sc['bonus_rec_' + k])} per ${k.toUpperCase()} catch`, true]); });
+  if (sc.pass_td) out.push(['Passing TD', `${n(sc.pass_td)} points`, sc.pass_td !== 4]);
+  if (sc.pass_yd) out.push(['Passing yards', `1 point per ${Math.round(1 / sc.pass_yd)} yards`, Math.round(1 / sc.pass_yd) !== 25]);
+  if (sc.pass_int) out.push(['Interception thrown', `${n(sc.pass_int)}${sc.pass_int_td ? `, ${n(sc.pass_int_td)} more if returned for a TD` : ''}`, sc.pass_int < -1 || !!sc.pass_int_td]);
+  const verb = { pass:'Pass', rush:'Run', rec:'Catch' }, big = [];
+  for (const [k, v] of Object.entries(sc)) { const m = k.match(/^(pass|rush|rec)(_td)?_(\d+)p$/); if (m && v) big.push([+m[3], `${verb[m[1]]}${m[2] ? ' TD' : ''} of ${m[3]}+ yards ${plus(v)}`]); }
+  if (big.length) out.push(['Big plays', big.sort((a, b) => a[0] - b[0]).map(x => x[1]).join('\n'), true]);
+  const yd = { rec:'receiving', rush:'rushing', pass:'passing', rush_rec:'rushing + receiving' }, ybon = [];
+  for (const [k, v] of Object.entries(sc)) { const m = k.match(/^bonus_(rush_rec|rec|rush|pass)_yd_(\d+)$/); if (m && v) ybon.push(`${m[2]}+ ${yd[m[1]]} yards ${plus(v)}`); }
+  if (ybon.length) out.push(['Yardage bonuses', ybon.join('\n'), true]);
+  const fd = ['rec','rush','pass'].filter(k => sc[k + '_fd']).map(k => `${yd[k]} ${plus(sc[k + '_fd'])}`);
+  if (fd.length) out.push(['First downs', fd.join(' · '), true]);
+  if (sc.fum_lost && sc.fum_lost !== -2) out.push(['Fumble lost', n(sc.fum_lost), true]);
+  const cnt = {}; rp.forEach(x => cnt[x] = (cnt[x] || 0) + 1);
+  const nm = { FLEX:'FLEX', SUPER_FLEX:'SUPERFLEX', REC_FLEX:'WR/TE FLEX', WRRB_FLEX:'WR/RB FLEX', DEF:'DEF', K:'K' };
+  const start = Object.entries(cnt).filter(([k]) => !['BN','IR','TAXI'].includes(k)).map(([k, c]) => `${c > 1 ? c + ' ' : ''}${nm[k] || k}`).join(', ');
+  const bench = [cnt.BN && `${cnt.BN} bench`, cnt.IR && `${cnt.IR} IR`, cnt.TAXI && `${cnt.TAXI} taxi`].filter(Boolean).join(', ');
+  out.push(['Lineup', `${start}${bench ? ` · ${bench}` : ''}`, !!cnt.SUPER_FLEX]);
+  out.push(['Format', `${st.league_type}, ${l.total_rosters} teams`, false]);
+  out.push(['Playoffs', st.playoff_week_start ? `From week ${st.playoff_week_start}, ${st.playoff_teams} teams` : '—', false]);
+  out.push(['Waivers', st.waiver_budget ? `FAAB, $${st.waiver_budget} budget` : 'Waiver order', false]);
+  return out;
+}
+const TX_WORD = { waiver:'Waiver claim', free_agent:'Free agent', trade:'Trade', commissioner:'Commissioner' };
+const POS_ORDER = ['QB','RB','WR','TE','K','DEF'];
+
 function viewLeagues(){
   const p = S.pull;
   const l = p.leagues.find(x => x.league_id === S.league) || p.leagues[0];
-  const r = rulesFor(l.league_id);
   const seg = p.leagues.map(x => `<button data-league="${esc(x.league_id)}" class="${x.league_id === l.league_id ? 'on' : ''}">${esc(x.short_name)}</button>`).join('');
-  const s = l.settings, sc = l.scoring || {};
-  const live = [
-    ['Format', `${s.league_type}, ${l.total_rosters} teams${l.roster_positions.includes('SUPER_FLEX') ? ', superflex' : ''}`],
-    ['Per catch', sc.rec !== undefined ? `${sc.rec} point${sc.rec === 1 ? '' : 's'}${sc.bonus_rec_te ? `, TE +${sc.bonus_rec_te}` : ''}` : '—'],
-    ['Playoffs', s.playoff_week_start ? `From week ${s.playoff_week_start}, ${s.playoff_teams} teams` : '—'],
-    ['Waivers', s.waiver_budget ? `FAAB, $${s.waiver_budget} budget` : 'Waiver order'],
-  ];
-  const fileRows = r ? [['Scoring', r.scoring], ['Roster', r.roster], ['Notes', r.notes]] : [];
-  const stand = l.standings.map(t => `<tr class="${t.roster_id === l.my_roster_id ? 'me' : ''}"><td>${t.rank}</td><td>${esc(t.team_name)}<div class="meta">${esc(t.manager)}</div></td><td>${rec(t)}</td><td class="num">${t.points_for}</td><td class="num">${t.points_against}</td></tr>`).join('');
-  const moves = l.transactions.length ? l.transactions.map(t => `<tr><td>${when(t.created)}</td><td>${esc(t.type.replace('_',' '))}</td><td>${esc(t.teams.join(', '))}</td><td>${t.adds.map(a => '+ ' + pl(a.player_id, a.name) + ' <span class="meta">' + esc(a.position || '') + '</span>').join('<br>')}${t.waiver_bid != null ? ` <span class="meta">($${esc(t.waiver_bid)})</span>` : ''}</td><td>${t.drops.map(d => '− ' + pl(d.player_id, d.name)).join('<br>')}</td></tr>`).join('')
-    : `<tr><td colspan="5" class="meta">No moves in weeks ${l.transactions_weeks.join(' and ')}.</td></tr>`;
-  const inj = l.my_injuries.length ? l.my_injuries.map(x => `<div class="row"><span>${esc(x.name)} <span class="meta">${esc(x.position)} · ${esc(x.team || 'FA')} · ${esc(x.slot)}</span></span><span class="inj">${esc(x.injury_status)}</span></div>`).join('') : '<div class="meta">No injury flags on your roster.</div>';
+  const line = l.settings.playoff_teams;
+  const stand = l.standings.map(t => `<div class="srow ${t.roster_id === l.my_roster_id ? 'me' : ''} ${t.rank === line ? 'line' : ''}"><span class="srank">${t.rank}</span>
+      <div class="sname"><b>${esc(t.team_name)}</b>${t.manager && t.manager !== t.team_name ? `<span class="meta">${esc(t.manager)}</span>` : ''}</div>
+      <div class="srec"><b>${rec(t)}</b><span class="meta">PF ${t.points_for} · PA ${t.points_against}</span></div></div>`).join('');
+  const moves = l.transactions.length ? l.transactions.map(t => `<div class="move"><div class="who">${when(t.created)} · ${esc(TX_WORD[t.type] || t.type)} · <b>${esc(t.teams.join(' and '))}</b>${t.waiver_bid != null ? `<span class="bid">$${esc(t.waiver_bid)}</span>` : ''}</div>
+      ${t.adds.map(a => `<div class="add">${pl(a.player_id, a.name)} <span class="meta">${esc(a.position || '')} ${esc(a.team || '')}${t.type === 'trade' ? ` → ${esc(a.team_name || '')}` : ''}</span></div>`).join('')}
+      ${t.drops.map(d => `<div class="drop">${pl(d.player_id, d.name)} <span class="meta">${esc(d.position || '')} ${esc(d.team || '')}</span></div>`).join('')}</div>`).join('')
+    : `<p class="meta">No adds or drops in weeks ${l.transactions_weeks.join(' and ')}.</p>`;
+  const mine = p.exposure.players.map(x => ({ x, at:x.leagues.find(y => y.league_id === l.league_id) })).filter(y => y.at);
+  const so = { starter:0, bench:1, taxi:2, ir:3 };
+  const groups = [...POS_ORDER, ...new Set(mine.map(y => y.x.position).filter(x => !POS_ORDER.includes(x)))].map(pos => {
+    const g = mine.filter(y => (y.x.position || '') === pos).sort((a, b) => (so[a.at.slot] ?? 9) - (so[b.at.slot] ?? 9) || String(a.x.name).localeCompare(String(b.x.name)));
+    return g.length ? `<div class="posg"><h4>${esc(pos || 'OTHER')} · ${g.length}</h4>${g.map(({ x, at }) => `<div class="row"><span>${pl(x.player_id, x.name)} <span class="meta">${esc(x.team || 'FA')}</span></span>
+      <span>${x.injury_status ? `<span class="inj">${esc(x.injury_status)}</span> ` : ''}<span class="slot ${esc(at.slot)}">${esc(at.slot === 'ir' ? 'IR' : at.slot)}</span></span></div>`).join('')}</div>` : ''; }).join('');
+  const inj = l.my_injuries.length ? [...l.my_injuries].sort(injSort).map(x => `<div class="row"><span>${pl(x.player_id, x.name)} <span class="meta">${esc(x.position)} · ${esc(x.team || 'FA')} · ${esc(x.slot === 'ir' ? 'IR' : x.slot)}</span></span><span class="inj">${esc(x.injury_status)}</span></div>`).join('') : '<div class="meta">No injury flags on your roster.</div>';
   return `<h1>Leagues</h1><p class="sub">One page per league, with your own roster. Other teams and free agents stay on Sleeper: open them with the link.</p>
     ${snapNote()}<div class="seg">${seg}</div>
     <div class="two">
-      <div class="card"><h3>${esc(l.short_name)}</h3><div class="meta">${esc(l.name)} · Sleeper</div>
-        <div style="margin:10px 0"><a href="${esc(l.team_link)}" target="_blank" rel="noopener"><b>Open my team on Sleeper</b></a> · <a href="${esc(l.link)}" target="_blank" rel="noopener">League home</a></div>
-        ${live.map(x => `<div class="row"><span>${x[0]}</span><span>${esc(x[1])}</span></div>`).join('')}
-        <div class="meta" style="margin-top:6px">Read from Sleeper ${when(l.read_at)}</div>
-        ${fileRows.length ? `<h2 style="margin-top:16px">From the league rules file</h2>${fileRows.map(x => `<div class="row"><span>${x[0]}</span><span>${esc(x[1])}</span></div>`).join('')}<div class="meta" style="margin-top:6px">${esc(S.rules.source)}</div>` : ''}
+      <div class="card"><h3>${esc(l.short_name)}</h3>
+        <div style="margin:6px 0 10px"><a href="${esc(l.team_link)}" target="_blank" rel="noopener"><b>Open my team on Sleeper</b></a> · <a href="${esc(l.link)}" target="_blank" rel="noopener">League home</a></div>
+        <h2 style="margin-top:8px">League rules</h2>
+        ${leagueRules(l).map(([k, v, odd]) => `<div class="row rule"><span>${esc(k)}</span><span style="text-align:right;white-space:pre-line">${odd ? `<b>${esc(v)}</b>` : esc(v)}</span></div>`).join('')}
+        <div class="meta" style="margin-top:6px">From Sleeper, read ${when(l.read_at)}. Bold means it differs from a standard league.</div>
       </div>
       <div class="card"><h3>My standing</h3>
         <div class="big">${rec(l.my_record)}</div>
         <div>${l.my_record ? `Rank ${l.my_record.rank} of ${l.my_record.of}` : ''}</div>
         <div class="row" style="margin-top:8px"><span>Points for</span><b>${l.my_record?.points_for ?? '—'}</b></div>
         <div class="row"><span>Points against</span><b>${l.my_record?.points_against ?? '—'}</b></div>
+        <h2 style="margin-top:16px">My roster</h2><p class="meta" style="margin:-6px 0 0">By position. Tap a player to add him to your Monitor list with a note.</p>
+        ${groups || '<p class="meta">No players read.</p>'}
         <h2 style="margin-top:16px">Injuries on my roster</h2>${inj}
-        <h2 style="margin-top:16px">My roster</h2><p class="meta" style="margin-top:-6px">Tap a player to add him to your Monitor list with a note.</p>
-        ${(() => { const mine = p.exposure.players.map(x => ({ x, at:x.leagues.find(y => y.league_id === l.league_id) })).filter(y => y.at);
-          const order = { starter:0, bench:1, ir:2, taxi:3 };
-          return mine.sort((a, b) => (order[a.at.slot] ?? 9) - (order[b.at.slot] ?? 9) || String(a.x.position).localeCompare(String(b.x.position))).map(({ x, at }) =>
-            `<div class="row"><span>${pl(x.player_id, x.name)} <span class="meta">${esc(x.position)} · ${esc(x.team || 'FA')}</span></span><span class="meta">${esc(at.slot)}</span></div>`).join('') || '<p class="meta">No players read.</p>'; })()}
       </div>
     </div>
-    <h2>Standings</h2><p class="meta" style="margin-top:-6px">Sorted by wins, ties, then points for. Tiebreakers set in Sleeper are not applied.</p>
-    <table class="stack"><thead><tr><th>#</th><th>Team</th><th>Record</th><th class="num">PF</th><th class="num">PA</th></tr></thead><tbody>${stand}</tbody></table>
-    <h2>Adds and drops, weeks ${l.transactions_weeks.join(' and ')}</h2>
-    <table class="stack"><thead><tr><th>When</th><th>Type</th><th>Team</th><th>Added</th><th>Dropped</th></tr></thead><tbody>${moves}</tbody></table>`;
+    <div class="two">
+      <div class="card"><h2 style="margin-top:0">Standings</h2><p class="meta" style="margin-top:-6px">Wins, then points for. The dashed line is the playoff cut (top ${esc(line || '?')}). Sleeper's own tiebreakers are not applied.</p>${stand}</div>
+      <div class="card"><h2 style="margin-top:0">Adds and drops</h2><p class="meta" style="margin-top:-6px">Weeks ${l.transactions_weeks.join(' and ')}, newest first. Tap a player to monitor him.</p>${moves}</div>
+    </div>`;
 }
 
 const DAYS = [
-  { d:'Mon', name:'Monday', sweep:'Post-mortem', what:'Review the weekend results. The Monday night game is still to play.', live: sweepPostMortem, coming:'Results by matchup, what went right and wrong, and Monday night needs.' },
+  { d:'Mon', name:'Monday', sweep:'Weekly rundown', what:'The week so far across every league. The Monday night game may still be to play: Tuesday has the final word.', live: sweepPostMortem, coming:'Results by matchup, what went right and wrong, and Monday night needs.' },
   { d:'Tue', name:'Tuesday', sweep:'Waiver run', what:'Where to look first, and who is trending. For the waiver sweep itself, ask the Hub: "waivers all leagues", "waivers Sikhs RBs" or "waivers flex".', live: sweepWaivers, coming:'Suggested claims for each league, with the reasons, ranked by that league\'s own scoring.' },
   { d:'Wed', name:'Wednesday', sweep:'Post-waiver sweep and recap', what:'Who was added and dropped in each league, so no pickup is missed. Then the weekly recap and a first start/sit pass.', live: sweepPostWaiver, coming:'Weekly recap blurb with analytics for each league and across leagues.' },
   { d:'Thu', name:'Thursday', sweep:'Start/sit review', what:'Review start/sit, then the Thursday game.', live: sweepStartSit, coming:'Matchup notes for each starter, by position.' },
@@ -713,7 +761,7 @@ async function projections(season, week){
   for (const x of raw || []) { const st = x.stats || {}; if ((st.pts_ppr || 0) < 0.5 && !['K','DEF'].includes(x.player?.position)) continue;
     const keep = {}; for (const [a, v] of Object.entries(st)) if (v && !/^(adp_|pos_adp|pts_|gp$)/.test(a)) keep[a] = Math.round(v * 100) / 100;
     keep._ppr = st.pts_ppr || 0; p[x.player_id] = [x.opponent || null, keep]; }
-  try { Object.keys(localStorage).forEach(x => { const m = x.match(/^ffhub_proj_(\d+)_(\d+)$/); if (m && (m[1] !== String(season) || Number(m[2]) < week - 1)) localStorage.removeItem(x); }); } catch {}
+  try { Object.keys(localStorage).forEach(x => { const m = x.match(/^ffhub_proj_(\d+)_(\d+)$/); if (m && (m[1] !== String(season) || Number(m[2]) < week - 3)) localStorage.removeItem(x); }); } catch {}
   jset(k, { read_at:new Date().toISOString(), p });
   return p;
 }
@@ -783,6 +831,103 @@ async function loadSuggestions(){
   } catch (e) { S.sugg = { status:'failed', key, error:e.message }; }
   if (S.tab === 'pressbox') render();
 }
+// ---------- Weekly rundown: one read for every league, the week just played ----------
+// Sleeper matchups give each team's points and every player's points; Sleeper projections give the baseline.
+function bestLineup(slots, pool){
+  const order = k => ['QB','RB','WR','TE','K','DEF','DL','LB','DB'].includes(k) ? 0 : k === 'SUPER_FLEX' ? 3 : k === 'FLEX' ? 2 : 1;
+  const used = new Set(); let total = 0;
+  for (const slot of [...slots].sort((a, b) => order(a) - order(b))) {
+    const best = pool.filter(x => !used.has(x.id) && fits(slot, x.pos)).sort((a, b) => b.pts - a.pts)[0];
+    if (best) { used.add(best.id); total += best.pts; }
+  }
+  return Math.round(total * 100) / 100;
+}
+const GRADES = [[.92,'A+'],[.83,'A'],[.75,'A-'],[.67,'B+'],[.58,'B'],[.5,'B-'],[.42,'C+'],[.33,'C'],[.25,'C-'],[.12,'D'],[-1,'F']];
+async function loadRundown(week){
+  const p = S.pull, key = `${p.read_at}|${week}`;
+  S.rundown = { status:'loading', key, week };
+  try {
+    const [pl, pr, ...ms] = await Promise.all([playerList(), projections(p.season, week).catch(() => ({})), ...p.leagues.map(l => sleeper(`/league/${l.league_id}/matchups/${week}`))]);
+    const info = id => { const x = pl.p[id]; return { id, name:x?.[0] || id, pos:x?.[1] || null, team:x?.[2] || null }; };
+    const out = p.leagues.map((l, i) => {
+      const m = ms[i] || [], team = {}; l.standings.forEach(r => team[r.roster_id] = r.team_name);
+      const me = m.find(x => x.roster_id === l.my_roster_id);
+      if (!me || !m.some(x => x.points)) return { l, none:true };
+      const opp = me.matchup_id != null ? m.find(x => x.matchup_id === me.matchup_id && x.roster_id !== me.roster_id) : null;
+      const sc = l.scoring || {}, slots = (l.roster_positions || []).filter(x => !['BN','IR','TAXI'].includes(x));
+      const pts = id => Math.round((me.players_points?.[id] || 0) * 100) / 100;
+      const starters = (me.starters || []).filter(id => id && id !== '0').map(id => ({ ...info(id), pts:pts(id), proj:leaguePts(pr[id], sc) }));
+      const st = new Set(starters.map(x => x.id));
+      const bench = (me.players || []).filter(id => !st.has(id)).map(id => ({ ...info(id), pts:pts(id) }));
+      const max = bestLineup(slots, [...starters, ...bench]);
+      const scores = m.map(x => x.points || 0).sort((a, b) => b - a), rank = scores.indexOf(me.points) + 1, n = scores.length;
+      const grade = GRADES.find(([t]) => (n > 1 ? (n - rank) / (n - 1) : 1) >= t)[1];
+      const withProj = starters.filter(x => x.proj > 0);
+      const star = [...starters].sort((a, b) => b.pts - a.pts)[0];
+      const beat = [...withProj].sort((a, b) => (b.pts - b.proj) - (a.pts - a.proj))[0];
+      const miss = [...withProj].sort((a, b) => (a.pts - a.proj) - (b.pts - b.proj))[0];
+      const benchBest = [...bench].sort((a, b) => b.pts - a.pts)[0];
+      const games = {}; m.forEach(x => { if (x.matchup_id != null) (games[x.matchup_id] = games[x.matchup_id] || []).push(x); });
+      const pairs = Object.values(games).filter(g => g.length === 2).map(g => ({ g, d:Math.abs(g[0].points - g[1].points) }));
+      const close = pairs.sort((a, b) => a.d - b.d)[0], blow = [...pairs].sort((a, b) => b.d - a.d)[0];
+      const top = [...m].sort((a, b) => b.points - a.points)[0], low = [...m].sort((a, b) => a.points - b.points)[0];
+      const awards = [];
+      if (top.roster_id === me.roster_id) awards.push('Top score in the league');
+      if (low.roster_id === me.roster_id) awards.push('Lowest score in the league');
+      if (close?.g.some(x => x.roster_id === me.roster_id)) awards.push(`Closest game of the week (${close.d.toFixed(2)})`);
+      if (blow?.g.some(x => x.roster_id === me.roster_id)) awards.push(`Biggest blowout of the week (${blow.d.toFixed(2)})`);
+      const res = !opp ? null : me.points > opp.points ? 'W' : me.points < opp.points ? 'L' : 'T';
+      return { l, me:me.points, opp:opp?.points ?? null, oppName:opp ? team[opp.roster_id] : null, res, max, pct: max ? Math.round(1000 * me.points / max) / 10 : null,
+        left: Math.round((max - me.points) * 100) / 100, grade, rank, n, star, beat, miss, benchBest, awards,
+        top:{ name:team[top.roster_id], pts:top.points } };
+    });
+    if (S.pull?.read_at === p.read_at) S.rundown = { status:'ok', key, week, rows:out, read_at:new Date().toISOString() };
+  } catch (e) { S.rundown = { status:'failed', key, week, error:e.message }; }
+  if (S.tab === 'pressbox') render();
+}
+function rundownWeek(p){ return S.rundownWeek || Math.max(1, Number(p.display_week) || p.week - 1); }
+function sweepRundown(p){
+  if (SNAP) return '<div class="banner info">The weekly rundown works in the live hub.</div>';
+  const week = rundownWeek(p), key = `${p.read_at}|${week}`;
+  if (!S.rundown || S.rundown.key !== key) { setTimeout(() => loadRundown(week), 0); S.rundown = { status:'loading', key, week }; }
+  const pick = `<div class="wkpick"><button data-rweek="${week - 1}" ${week <= 1 ? 'disabled' : ''} aria-label="Week before">‹</button><b>Week ${week}</b><button data-rweek="${week + 1}" ${week >= p.week ? 'disabled' : ''} aria-label="Week after">›</button></div>`;
+  if (S.rundown.status === 'loading') return pick + '<div class="banner info">Reading every league\'s week from Sleeper…</div>';
+  if (S.rundown.status === 'failed') return pick + `<div class="banner fail"><b>The rundown could not be read.</b> ${esc(S.rundown.error)} Nothing is shown in its place.</div>`;
+  const rows = S.rundown.rows.filter(r => !r.none);
+  if (!rows.length) return pick + '<div class="banner info">No points scored yet in this week in any league.</div>';
+  const w = rows.filter(r => r.res === 'W').length, ls = rows.filter(r => r.res === 'L').length, t = rows.filter(r => r.res === 'T').length;
+  const left = rows.reduce((a, r) => a + r.left, 0), worstBench = [...rows].sort((a, b) => b.left - a.left)[0];
+  const bestL = [...rows].sort((a, b) => GRADES.findIndex(g => g[1] === a.grade) - GRADES.findIndex(g => g[1] === b.grade))[0];
+  const pow = rows.map(r => ({ r, x:r.star })).filter(x => x.x).sort((a, b) => b.x.pts - a.x.pts)[0];
+  const bigBeat = rows.map(r => ({ r, x:r.beat })).filter(x => x.x).sort((a, b) => (b.x.pts - b.x.proj) - (a.x.pts - a.x.proj))[0];
+  const bigMiss = rows.map(r => ({ r, x:r.miss })).filter(x => x.x).sort((a, b) => (a.x.pts - a.x.proj) - (b.x.pts - b.x.proj))[0];
+  const close = rows.filter(r => r.res && Math.abs(r.me - r.opp) < 5);
+  const blurb = [
+    `You went <b>${w}-${ls}${t ? '-' + t : ''}</b> across ${rows.length} league${rows.length === 1 ? '' : 's'} in week ${week}.`,
+    bestL ? `Best week: <b>${esc(bestL.l.short_name)}</b>, grade ${esc(bestL.grade)} (${bestL.me} points${bestL.res ? `, ${bestL.res === 'W' ? 'a win' : bestL.res === 'L' ? 'still a loss' : 'a tie'}` : ''}).` : '',
+    pow ? `Player of the week across your teams: <b>${esc(pow.x.name)}</b> with ${pow.x.pts} (${esc(pow.r.l.short_name)}).` : '',
+    bigBeat && bigBeat.x.pts - bigBeat.x.proj >= 3 ? `${esc(bigBeat.x.name)} beat his projection by ${(bigBeat.x.pts - bigBeat.x.proj).toFixed(1)}; ${bigMiss && bigMiss.x.proj - bigMiss.x.pts >= 3 ? `${esc(bigMiss.x.name)} fell ${(bigMiss.x.proj - bigMiss.x.pts).toFixed(1)} short.` : ''}` : '',
+    left >= 1 ? `You left <b>${left.toFixed(1)}</b> points on your benches${worstBench.left >= 5 ? `, the most in ${esc(worstBench.l.short_name)}: ${worstBench.left.toFixed(1)}` : ''}.` : 'Your lineups were close to perfect.',
+    close.length ? `Close calls: ${close.map(r => `${esc(r.l.short_name)} (${r.res === 'W' ? 'won' : 'lost'} by ${Math.abs(r.me - r.opp).toFixed(2)})`).join(', ')}.` : '',
+  ].filter(Boolean).join(' ');
+  const meters = rows.filter(r => r.pct != null).map(r => `<div class="meter" title="${esc(r.l.short_name)}: ${r.me} of a possible ${r.max} (${r.pct}%)"><span>${esc(r.l.short_name)}</span><span class="track"><span class="fill" style="width:${Math.min(100, r.pct)}%"></span></span><span class="v">${Math.round(r.pct)}%</span></div>`).join('');
+  const cards = rows.map(r => `<div class="card"><h3>${esc(r.l.short_name)} ${r.res ? `<span class="wl ${r.res}">${r.res}</span>` : ''} <span class="grade" title="Your score ranked ${r.rank} of ${r.n} this week">${esc(r.grade)}</span></h3>
+      <div class="row"><span>You</span><b>${r.me}</b></div>${r.oppName ? `<div class="row"><span>${esc(r.oppName)}</span><b>${r.opp}</b></div>` : ''}
+      <div class="row"><span>Best possible lineup</span><span>${r.max} <span class="meta">(${r.pct}%)</span></span></div>
+      ${r.left >= 1 ? `<div class="row"><span>Left on the bench</span><span>${r.left.toFixed(2)}${r.benchBest?.pts ? ` <span class="meta">· ${esc(r.benchBest.name)} ${r.benchBest.pts}</span>` : ''}</span></div>` : ''}
+      ${r.star ? `<div class="row"><span>Star</span><span>${pl(r.star.id, r.star.name)} ${r.star.pts}${r.star.proj ? ` <span class="meta">(proj ${r.star.proj})</span>` : ''}</span></div>` : ''}
+      ${r.miss && r.miss.proj - r.miss.pts >= 3 ? `<div class="row"><span>Let you down</span><span>${pl(r.miss.id, r.miss.name)} ${r.miss.pts} <span class="meta">(proj ${r.miss.proj})</span></span></div>` : ''}
+      <div class="row"><span>League's top score</span><span>${esc(r.top.name)} ${r.top.pts}</span></div>
+      ${r.awards.length ? `<p style="margin:8px 0 0">🏅 ${r.awards.map(esc).join(' · ')}</p>` : ''}
+      <div class="meta" style="margin-top:6px">Now ${rec(r.l.my_record)}, ${r.l.my_record ? `${r.l.my_record.rank} of ${r.l.my_record.of}` : ''} · ${leagueLink(r.l)}</div></div>`).join('');
+  const none = S.rundown.rows.filter(r => r.none).map(r => esc(r.l.short_name));
+  return `${pick}<div class="card blurb" style="margin-bottom:14px;border-left:4px solid var(--gold)">${blurb}</div>
+    <div class="card" style="margin-bottom:14px"><h3>How much of your best lineup you scored</h3><p class="meta" style="margin:0 0 6px">Points scored as a share of the best lineup you could have started from your own roster.</p>${meters}</div>
+    <div class="grid">${cards}</div>
+    ${none.length ? `<p class="meta">No game this week in: ${none.join(', ')} (bye or out of the playoffs).</p>` : ''}
+    <p class="meta">Grades rank your score against every team in that league this week. Projections are Sleeper's (by Rotowire), scored with each league's rules. Read ${when(S.rundown.read_at)}.</p>`;
+}
+
 function sweepSuggest(p){
   if (SNAP) return '<div class="banner info">Waiver suggestions work in the live hub.</div>';
   if (!S.sugg || S.sugg.key !== p.read_at) { setTimeout(loadSuggestions, 0); S.sugg = { status:'loading', key:p.read_at }; }
@@ -813,6 +958,7 @@ function focusFor(day, p){
 
 // Each day's brief is a list of sections, set by the user (Edit this brief, or Ask the Hub).
 const SECTIONS = {
+  rundown:   { name:'Weekly rundown', fn:p => sweepRundown(p) },
   suggest:   { name:'Waiver suggestions', pay:true, fn:p => sweepSuggest(p) },
   watch:     { name:'Trending free players', fn:p => sweepWaivers(p) },
   standings: { name:'Records and ranks', fn:p => sweepPostMortem(p) },
@@ -821,11 +967,32 @@ const SECTIONS = {
   injuries:  { name:'Every injury flag', fn:p => sweepNews(p) },
 };
 const SECTION_KEYS = Object.keys(SECTIONS);
-const SECTION_WORDS = { suggest:/suggest|claim|recommend|pick ?up|waiver/, watch:/trend|hot|watch list/, standings:/standing|record|rank/,
+const SECTION_WORDS = { rundown:/rundown|recap|post.?mortem|grades?/, suggest:/suggest|claim|recommend|pick ?up|waiver/, watch:/trend|hot|watch list/, standings:/standing|record|rank/,
   moves:/adds? (and|&) drops?|moves|transaction|dropped/, startsit:/start.?sit|injured starter|lineup/, injuries:/injur|news|flag/ };
-const DEFAULT_PLAN = [['standings'],['watch'],['moves'],['startsit'],['injuries'],['injuries'],['startsit']];
+const DEFAULT_PLAN = [['rundown'],['rundown','watch'],['moves'],['startsit'],['injuries'],['injuries'],['startsit']];
 function planFor(d){ if (!S.plan) S.plan = jget('ffhub_sweeps') || DEFAULT_PLAN.map(x => [...x]); return (S.plan[d] || []).filter(k => SECTIONS[k] && (!SECTIONS[k].pay || isOwner())); }
 function savePlan(){ jset('ffhub_sweeps', S.plan); }
+
+// Daily rundown: one short paragraph for the days without the weekly rundown.
+function dailyBlurb(day, p){
+  const L = p.leagues, n = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+  if (day === 2) {
+    const moves = L.reduce((a, l) => a + l.transactions.filter(t => t.adds.length || t.drops.length).length, 0);
+    const busiest = [...L].sort((a, b) => b.transactions.length - a.transactions.length)[0];
+    const added = {}; L.forEach(l => l.transactions.forEach(t => t.adds.forEach(a => (added[a.name] = added[a.name] || new Set()).add(l.short_name))));
+    const multi = Object.entries(added).filter(([, v]) => v.size > 1).map(([k]) => k);
+    return `Waivers have run. <b>${n(moves, 'move')}</b> across your leagues in the last two weeks${busiest?.transactions.length ? `, the busiest is <b>${esc(busiest.short_name)}</b>` : ''}.${multi.length ? ` Added in more than one of your leagues: ${multi.slice(0, 4).map(esc).join(', ')}.` : ''}`;
+  }
+  if (day === 3 || day === 6) {
+    const hurt = []; L.forEach(l => l.my_injuries.filter(x => x.slot === 'starter').forEach(x => hurt.push(`${x.name} (${x.injury_status}, ${l.short_name})`)));
+    return hurt.length ? `<b>${n(hurt.length, 'starter')}</b> in your lineups carry an injury flag: ${hurt.slice(0, 5).map(esc).join('; ')}${hurt.length > 5 ? '…' : ''}. Check each before kickoff.` : 'No starter in any of your lineups has an injury flag. Your lineups look clean.';
+  }
+  if (day === 4 || day === 5) {
+    const hurt = p.exposure.players.filter(x => x.injury_status).sort((a, b) => b.count - a.count);
+    return hurt.length ? `<b>${n(hurt.length, 'player')}</b> you own have an injury flag. Most exposure: <b>${esc(hurt[0].name)}</b> (${esc(hurt[0].injury_status)}), on ${hurt[0].count} of your ${p.exposure.denominator} teams.` : 'No one you own has an injury flag.';
+  }
+  return '';
+}
 
 function viewSweeps(){
   const today = (new Date().getDay() + 6) % 7, D = DAYS[S.day];
@@ -834,6 +1001,7 @@ function viewSweeps(){
   return `<h1>Pressbox</h1><p class="sub">One brief for all your leagues, so you know where to spend your time. Then go deep in the league that needs you.</p>
     ${snapNote()}<div class="days">${days}</div>
     <h2 style="margin-top:0">${D.name}: ${esc(D.sweep)}</h2><p>${esc(D.what)}</p>
+    ${!planFor(S.day).includes('rundown') && dailyBlurb(S.day, S.pull) ? `<div class="card blurb" style="margin-bottom:14px;border-left:4px solid var(--gold)">${dailyBlurb(S.day, S.pull)}</div>` : ''}
     <div class="card" style="margin-bottom:14px;border-left:4px solid var(--gold)"><h3>Where to spend your time</h3>
       ${f.length ? `<ol class="list">${f.map(x => `<li><b>${esc(x.l.short_name)}</b>: ${esc(x.why)} · <a href="#leagues" data-go-league="${esc(x.l.league_id)}">Open</a></li>`).join('')}</ol>` : '<p class="meta" style="margin:4px 0 0">Nothing stands out in any league for this sweep.</p>'}
     </div>
@@ -967,7 +1135,7 @@ function ownerCard(){
 }
 
 function viewConnections(){
-  const p = S.pull;
+  const p = S.pull; setTimeout(() => { S.quickSaved = null; }, 0);
   return `<h1>Connections</h1><p class="sub">Read-only. No passwords. Nothing is ever written to a platform.</p>
     <table class="stack"><thead><tr><th>Platform</th><th>Account</th><th>Status</th></tr></thead><tbody>
     <tr><td>Sleeper</td><td>${esc(p ? p.username : store.get('ffhub_username') || '—')}</td><td>${p ? `Linked. Last read ${when(p.read_at)}` : S.failed ? 'Last refresh failed.' : 'Not read yet.'}</td></tr>
@@ -975,11 +1143,12 @@ function viewConnections(){
     </tbody></table>
     ${SNAP ? '' : (() => { const q = jget('ffhub_quick'); return `
     <h2>Quick sign-in on this device</h2>
+    ${S.quickSaved ? `<div class="banner info" role="status" style="max-width:520px"><b>✓ Saved ${esc(S.quickSaved)}.</b> The "${esc(q?.label || '')} account" card is on the sign-in screen of this device.</div>` : ''}
     <div class="card" style="max-width:520px">
       <p class="meta" style="margin-top:0">Puts a one-tap card for this account on the sign-in screen, on this device only. The PIN is optional. It keeps other people on this device out of your card, but it is a convenience lock, not real security: your Sleeper data is public to anyone who knows your username.</p>
       <form id="quickform" style="display:grid;gap:8px">
         <label>Card name <input id="quicklabel" value="${esc(q?.label || (S.pull?.username ?? store.get('ffhub_username')))}" style="width:100%"></label>
-        <label>PIN (4 to 6 digits, optional) <input id="quickpinset" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" style="width:100%"></label>
+        <label>PIN (4 to 6 digits${q?.pin ? '; leave empty to keep your PIN' : ', optional'}) <input id="quickpinset" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" style="width:100%"></label>
         <div><button class="primary">${q ? 'Update quick sign-in' : 'Save quick sign-in'}</button> ${q ? '<button type="button" id="quickremove">Remove</button>' : ''}</div>
         <p id="quickmsg" class="meta" role="status"></p>
       </form>
@@ -1029,6 +1198,7 @@ document.addEventListener('click', e => {
   if (b.id === 'editplan') { S.editPlan = !S.editPlan; render(); return; }
   if (b.id === 'resetplan') { S.plan = DEFAULT_PLAN.map(x => [...x]); savePlan(); S.editPlan = false; render(); return; }
   if (b.dataset.hist) { loadHistory(b.dataset.hist); return; }
+  if (b.dataset.rweek) { S.rundownWeek = Number(b.dataset.rweek); render(); return; }
   if (b.id === 'runsugg') { S.sugg = null; render(); return; }
 });
 document.addEventListener('change', e => {
