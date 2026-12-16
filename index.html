@@ -413,8 +413,35 @@ async function monitorCommand(q, raw){
   return tag ? `${EMOJI[tag]} ${x.name} (${x.position || ''} ${x.team || 'FA'}) is on your Monitor list as ${TAG_WORD[tag]}${note ? `, with your note: "${note}"` : ''}.${found[1] ? ` Not him? Be more exact than "${m[1].trim()}".` : ''}`
     : `${x.name} is off your Monitor list.`;
 }
+const POS_WORDS = [[/\b(qbs?|quarterbacks?)\b/, ['QB']], [/\b(rbs?|running ?backs?|backs)\b/, ['RB']], [/\b(wrs?|receivers?|wideouts?)\b/, ['WR']], [/\b(tes?|tight ?ends?)\b/, ['TE']],
+  [/\b(k|kickers?)\b/, ['K']], [/\b(def|dst|d\/st|defen[cs]es?)\b/, ['DEF']], [/\bsuper ?flex\b/, ['QB','RB','WR','TE']], [/\bflex\b/, ['RB','WR','TE']]];
+async function waiverCommand(q){
+  if (!/\b(waivers?|claims?|pick ?ups?|free agents?|fa)\b/.test(q) || /\b(add|remove|hide|only|just|include|take out|skip)\b.*\b(suggestion|trending|standing)/.test(q)) return null;
+  if (SNAP) return 'The waiver sweep runs in the live hub.';
+  if (!S.pull) return 'Press Refresh now first, so I know your leagues.';
+  if (!isOwner()) return 'The waiver sweep is a paid feature. For now, the Tuesday brief shows trending players who are free in each league.';
+  const pos = new Set(); POS_WORDS.forEach(([r, ps]) => { if (r.test(q)) ps.forEach(x => pos.add(x)); });
+  const one = /\ball\b|every|each/.test(q) ? null : findLeague(q);
+  if (!S.sugg || S.sugg.key !== S.pull.read_at || S.sugg.status === 'failed') await loadSuggestions();
+  for (let i = 0; i < 60 && S.sugg?.status === 'loading'; i++) await wait(500);
+  if (S.sugg?.status !== 'ok') return `The waiver sweep could not read what it needs: ${S.sugg?.error || 'no answer'}. Nothing is shown in its place.`;
+  const leagues = one ? [one] : S.pull.leagues, n = one ? 5 : 3;
+  const lines = [`Waiver sweep, week ${S.sugg.week}${one ? `, ${one.short_name}` : `, all ${leagues.length} leagues`}${pos.size ? `, ${[...pos].join('/')} only` : ''}:`];
+  for (const l of leagues) {
+    const { list = [], tips = [] } = S.sugg.byLeague[l.league_id] || {};
+    const pick = list.filter(x => !pos.size || pos.has(x.pos)).slice(0, n);
+    const faab = l.my_faab_left != null ? ` ($${l.my_faab_left} FAAB)` : '';
+    lines.push('', `${l.short_name}${faab}`);
+    tips.filter(t => !pos.size || [...pos].some(p => t.includes(`(${p},`))).forEach(t => lines.push(`• Lineup: ${t}`));
+    pick.forEach((x, i) => lines.push(`${i + 1}. ${x.name} (${x.pos} ${x.team}): ${x.why[0]}${x.why[1] ? '; ' + x.why[1] : ''}`));
+    if (!pick.length) lines.push(`Nothing worth a claim${pos.size ? ' at those positions' : ''}.`);
+  }
+  lines.push('', 'Read-only: make your claims on Sleeper. Sleeper projections, scored with each league\'s rules.');
+  return lines.join('\n');
+}
 async function answer(q, raw = q){
   const mon = await monitorCommand(q, raw); if (mon) return mon;
+  const wv = await waiverCommand(q); if (wv) return wv;
   const go = (tab, msg) => { if (location.hash.slice(1) === tab) { S.tab = tab; render(); } else location.hash = tab; window.scrollTo(0, 0); return msg; };
   const ro = /^(run|claim|add|drop|make|submit|set)\b/.test(q) ? ' The hub is read-only, so nothing is claimed or changed on Sleeper; make your moves there.' : '';
   if (/^(help|\?)/.test(q)) return `You can type: a day ("Tuesday"), a day and what to show ("Tuesday add waiver suggestions", "Tuesday only standings", "Wednesday remove injuries"), "do not draft [player]: [why]", "monitor [player] green/yellow/red", a league name, "move [league] to the top/up/down/bottom", "exposure"${isOwner() ? ', "finance"' : ''}, "refresh", "dark mode" or "light mode". The hub only reads Sleeper: it shows you what to look at, and you make the moves on Sleeper.`;
@@ -498,7 +525,7 @@ document.addEventListener('submit', async e => {
   const log = $('#asklog');
   const me = document.createElement('p'); me.className = 'me'; me.textContent = q; log.append(me);
   inp.value = '';
-  const reply = document.createElement('p'); reply.textContent = await answer(q.toLowerCase(), q); log.append(reply);
+  const reply = document.createElement('p'); reply.style.whiteSpace = 'pre-line'; reply.textContent = 'Working on it…'; log.append(reply); log.scrollTop = log.scrollHeight; reply.textContent = await answer(q.toLowerCase(), q);
   log.scrollTop = log.scrollHeight;
 });
 
@@ -623,7 +650,7 @@ function viewLeagues(){
 
 const DAYS = [
   { d:'Mon', name:'Monday', sweep:'Post-mortem', what:'Review the weekend results. The Monday night game is still to play.', live: sweepPostMortem, coming:'Results by matchup, what went right and wrong, and Monday night needs.' },
-  { d:'Tue', name:'Tuesday', sweep:'Waiver run', what:'Go league by league, position by position, and have claims ready before each deadline.', live: sweepWaivers, coming:'Suggested claims for each league, with the reasons, ranked by that league\'s own scoring.' },
+  { d:'Tue', name:'Tuesday', sweep:'Waiver run', what:'Where to look first, and who is trending. For the waiver sweep itself, ask the Hub: "waivers all leagues", "waivers Sikhs RBs" or "waivers flex".', live: sweepWaivers, coming:'Suggested claims for each league, with the reasons, ranked by that league\'s own scoring.' },
   { d:'Wed', name:'Wednesday', sweep:'Post-waiver sweep and recap', what:'Who was added and dropped in each league, so no pickup is missed. Then the weekly recap and a first start/sit pass.', live: sweepPostWaiver, coming:'Weekly recap blurb with analytics for each league and across leagues.' },
   { d:'Thu', name:'Thursday', sweep:'Start/sit review', what:'Review start/sit, then the Thursday game.', live: sweepStartSit, coming:'Matchup notes for each starter, by position.' },
   { d:'Fri', name:'Friday', sweep:'News sweep', what:'New news before the weekend.', live: sweepNews, coming:'News for players you own, with how many of your leagues each item touches.' },
@@ -746,10 +773,11 @@ async function loadSuggestions(){
         if (nxt && c.pts2 - Math.max(nxt.pts2, nb?.pts2 || 0) >= 1 && (!now || nxt.id !== now.id || c.pts - now.pts < 1)) { score += 0.7 * (c.pts2 - nxt.pts2);
           why.push(`Week ${w2}: ${c.pts2} vs ${nxt.name} ${nxt.pts2}${byes2.has(nxt.team) ? ' (bye)' : OUT.includes(nxt.inj) ? ` (${nxt.inj})` : ''}${c.opp2 ? `, vs ${c.opp2}` : ''}`); }
         if (c.pos === 'RB' && c.depth === 2) { const lead = starters.find(s => s.pos === 'RB' && s.team === c.team); if (lead) { score += 3 + c.pts / 4; why.push(`Handcuff for your starter ${lead.name}`); } }
-        if (dropped[id]) { score += 1.5; why.push(`Dropped by ${dropped[id].teams.join(', ')} ${when(dropped[id].created)}, still free`); }
+        if (dropped[id]) { const me = l.standings.find(r => r.roster_id === l.my_roster_id)?.team_name, who = dropped[id].teams;
+          score += 1.5; why.push(`${who.length === 1 && who[0] === me ? 'You dropped him' : `Dropped by ${who.join(', ')}`} ${when(dropped[id].created)}, still free`); }
         if (why.length) cands.push({ ...c, score, why });
       }
-      out[l.league_id] = { list:cands.sort((a, b) => b.score - a.score).slice(0, 5), tips:tips.slice(0, 3) };
+      out[l.league_id] = { list:cands.sort((a, b) => b.score - a.score).slice(0, 40), tips:tips.slice(0, 3) };
     });
     if (S.pull?.read_at === key) S.sugg = { status:'ok', key, byLeague:out, week:w, week2:w2, read_at:new Date().toISOString() };
   } catch (e) { S.sugg = { status:'failed', key, error:e.message }; }
@@ -765,7 +793,7 @@ function sweepSuggest(p){
     return `<div class="card" style="border-left:4px solid var(--pay)"><h3>${esc(l.short_name)}</h3>
       <div class="row"><span>FAAB left</span><b>${l.my_faab_left != null ? '$' + l.my_faab_left : 'No FAAB'}</b></div>
       ${tips.length ? `<div class="banner warn" style="margin:8px 0"><b>Lineup first:</b> ${tips.map(esc).join('; ')}.</div>` : ''}
-      ${list.length ? `<ol class="list sugg">${list.map(x => `<li><b>${pl(x.id, x.name)}</b> <span class="meta">${esc(x.pos)} · ${esc(x.team)}${x.inj ? ` · <span class="inj">${esc(x.inj)}</span>` : ''}</span>${x.why.map(y => `<span class="why">${esc(y)}</span>`).join('')}</li>`).join('')}</ol>`
+      ${list.length ? `<ol class="list sugg">${list.slice(0, 5).map(x => `<li><b>${pl(x.id, x.name)}</b> <span class="meta">${esc(x.pos)} · ${esc(x.team)}${x.inj ? ` · <span class="inj">${esc(x.inj)}</span>` : ''}</span>${x.why.map(y => `<span class="why">${esc(y)}</span>`).join('')}</li>`).join('')}</ol>`
         : `<p class="meta">No free player beats your ${tips.length ? 'best lineup' : 'starters'} this week or next.</p>`}
       <div style="margin-top:8px">${leagueLink(l)} · <a href="${esc(l.link)}" target="_blank" rel="noopener">League</a></div></div>`; }).join('')}</div>`;
 }
@@ -795,7 +823,7 @@ const SECTIONS = {
 const SECTION_KEYS = Object.keys(SECTIONS);
 const SECTION_WORDS = { suggest:/suggest|claim|recommend|pick ?up|waiver/, watch:/trend|hot|watch list/, standings:/standing|record|rank/,
   moves:/adds? (and|&) drops?|moves|transaction|dropped/, startsit:/start.?sit|injured starter|lineup/, injuries:/injur|news|flag/ };
-const DEFAULT_PLAN = [['standings'],['suggest','watch'],['moves'],['startsit'],['injuries'],['injuries'],['startsit']];
+const DEFAULT_PLAN = [['standings'],['watch'],['moves'],['startsit'],['injuries'],['injuries'],['startsit']];
 function planFor(d){ if (!S.plan) S.plan = jget('ffhub_sweeps') || DEFAULT_PLAN.map(x => [...x]); return (S.plan[d] || []).filter(k => SECTIONS[k] && (!SECTIONS[k].pay || isOwner())); }
 function savePlan(){ jset('ffhub_sweeps', S.plan); }
 
