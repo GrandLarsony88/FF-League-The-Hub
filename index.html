@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FF League Hub</title>
-<meta name="claude:search" content="A read-only fantasy football hub that shows several leagues as one: records and ranks, league rules, standings, recent adds and drops, player exposure across leagues with colour tags, and entry fees and payouts. League cards can be put in your own order. A daily Pressbox brief from Monday to Sunday, a roadmap, a typed command box, and a sign-in screen. Green and yellow dashboard in light or dark mode.">
+<meta name="claude:search" content="A read-only fantasy football hub that shows several leagues as one: records and ranks, league rules, standings, recent adds and drops, player exposure across leagues with colour tags, and entry fees and payouts. League cards can be put in your own order. A daily Pressbox brief from Monday to Sunday with a Tuesday waiver watch, a typed command box, and a sign-in screen. Green and yellow dashboard in light or dark mode.">
 <style>
 :root{color-scheme:light dark;
  --bg:light-dark(#f6f6f3,#0e1215);--panel:light-dark(#fff,#161b20);--ink:light-dark(#1b1f24,#eceff2);--muted:light-dark(#5f6973,#98a2ad);
  --line:light-dark(#e2e2dc,#262d34);--accent:light-dark(#1f6f5c,#4cc3a1);--accent-ink:light-dark(#fff,#0b1713);--soft:light-dark(#e9f2ef,#16302a);
  --gold:#f5c518;--good:light-dark(#1a7f4b,#4cc38a);--warn:light-dark(#a96a00,#e0a44a);--bad:light-dark(#b42318,#f0776b);
- --warnbg:light-dark(#fbf0dc,#3a2d14);--badbg:light-dark(#fbe6e3,#3b1a17)}
+ --warnbg:light-dark(#fbf0dc,#3a2d14);--badbg:light-dark(#fbe6e3,#3b1a17);--pay:light-dark(#6d3fd0,#a98bf5)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,Helvetica,sans-serif;overflow-x:clip}
@@ -30,6 +30,10 @@ nav::-webkit-scrollbar{display:none}
 nav a{flex:none;scroll-snap-align:start;display:flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);white-space:nowrap;text-decoration:none;font-weight:700;font-size:14px;box-shadow:0 3px 0 var(--line);transition:transform .08s}
 nav a:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
 nav a.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:0 3px 0 var(--gold)}
+nav a.owner{border-style:dashed}nav a.owner::before{content:'';width:10px;height:12px;margin-right:7px;flex:none;background:currentColor;opacity:.7;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M2 5V3.5a3 3 0 0 1 6 0V5h1v7H1V5zm1.5 0h3V3.5a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M2 5V3.5a3 3 0 0 1 6 0V5h1v7H1V5zm1.5 0h3V3.5a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E") center/contain no-repeat}
+nav a.pay{border-color:var(--pay);color:var(--pay);box-shadow:0 3px 0 var(--pay)}nav a.pay.on{background:var(--pay);border-color:var(--pay);color:#fff;box-shadow:0 3px 0 var(--gold)}
+.pill.pay{background:var(--pay);color:#fff}.pill.owner{background:var(--line);color:var(--ink)}
+.watch li{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}.need{font-size:12px;font-weight:700;color:var(--accent)}
 @media(prefers-reduced-motion:reduce){nav a{transition:none}}
 @media(max-width:600px){
  header{padding:10px 14px;gap:8px}
@@ -125,7 +129,7 @@ a{color:var(--accent)}
 <button id="askbtn" class="primary">Ask the Hub</button>
 <div id="ask" role="dialog" aria-label="Ask the Hub">
   <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)"><b>Ask the Hub</b><button id="askclose" style="min-height:32px;padding:2px 10px">Close</button></div>
-  <div id="asklog"><p>Try: "Tuesday sweep", "open Kits Feet", "move Sikhs to the top", "exposure", "dark mode" or "help".</p><p class="meta">Simple typed commands for now. Written answers come later, with a paid assistant.</p></div>
+  <div id="asklog"><p>Try: "Tuesday", "open Kits Feet", "move Sikhs to the top", "exposure", "dark mode" or "help".</p><p class="meta">Typed commands that open the right screen. The hub only reads Sleeper: you make moves on Sleeper. Written answers come later, with a paid assistant.</p></div>
   <form id="askform"><input id="askin" placeholder="What do you want to do?" autocomplete="off" aria-label="Ask the Hub"><button class="primary">Go</button></form>
 </div>
 
@@ -133,7 +137,9 @@ a{color:var(--accent)}
 <script>
 {
 const SNAP = window.FF_SNAPSHOT;
-const TABS = [['overview','Overview'],['pressbox','Pressbox'],['leagues','Leagues'],['exposure','Player exposure'],['finance','Finance'],['connections','Connections'],['roadmap','Roadmap']];
+// Tab kinds: '' for everyone, 'owner' only for the owner's account, 'pay' for paid features (owner preview for now).
+const TABS = [['overview','Overview',''],['pressbox','Pressbox',''],['leagues','Leagues',''],['exposure','Player exposure',''],['connections','Connections',''],['finance','Finance','owner'],['history','League history','pay']];
+const OWNER_ID = '873059963214417920';
 const TAGS = ['', 'green', 'yellow', 'red'];
 const TAG_WORD = { green:'good', yellow:'caution', red:'no' };
 const S = { pull:null, failed:null, rules:null, monitor:{}, tab:'overview', league:null, filter:'', editing:false, draft:[], day:(new Date().getDay() + 6) % 7 };
@@ -143,6 +149,10 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const when = iso => iso ? new Date(iso).toLocaleString('en-CA', { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : 'not read';
 const rec = r => r ? `${r.wins}-${r.losses}${r.ties ? '-' + r.ties : ''}` : '—';
 const store = { get(k){ try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
+// Owner tabs show for the owner's Sleeper account once it was opened with its PIN on this device.
+// A curtain, not a lock: the page is public and so is Sleeper data. Real accounts come later.
+const isOwner = () => SNAP || !DIRECT || (S.pull?.user_id === OWNER_ID && store.get('ffhub_unlock') === String(S.pull.username || '').toLowerCase());
+const tabsFor = () => TABS.filter(t => !t[2] || isOwner());
 const rulesFor = id => S.rules?.leagues?.find(r => r.league_id === id);
 
 // Where data comes from: the PC server (localhost), a saved snapshot, or Sleeper straight from this browser.
@@ -191,6 +201,23 @@ function exposureOf(leagues, mine){
   return { denominator:n, denominator_label:`${n} live league${n === 1 ? '' : 's'} (Sleeper only; Yahoo not connected)`, players };
 }
 
+// Which positions a league can start: flex slots open up several.
+const FLEX = { FLEX:['RB','WR','TE'], SUPER_FLEX:['QB','RB','WR','TE'], REC_FLEX:['WR','TE'], WRRB_FLEX:['WR','RB'], IDP_FLEX:['DL','LB','DB'] };
+// Tuesday waiver watch: players trending on Sleeper that nobody in this league rosters, at a position it can start. Facts, not advice.
+function waiverWatch(rosters, positions, trending, info, injuries, max = 6){
+  const taken = new Set(); (rosters || []).forEach(r => [...(r.players || []), ...(r.reserve || []), ...(r.taxi || [])].forEach(x => x && taken.add(String(x))));
+  const open = new Set(); (positions || []).forEach(k => { if (!['BN','IR','TAXI'].includes(k)) (FLEX[k] || [k]).forEach(x => open.add(x)); });
+  const holes = new Set(injuries.filter(i => ['Out','IR','Sus','PUP','Doubtful'].includes(i.injury_status)).map(i => i.position));
+  const out = [];
+  for (const t of trending || []) {
+    if (out.length >= max) break;
+    const id = String(t.player_id); if (taken.has(id)) continue;
+    const p = info(id); if (!p.position || !open.has(p.position)) continue;
+    out.push({ ...p, trend:t.count, need:holes.has(p.position) });
+  }
+  return out;
+}
+
 // One pull, all or nothing: any failed read means no data at all.
 async function directPull(u){
   const attempted_at = new Date().toISOString(), t0 = performance.now();
@@ -200,7 +227,7 @@ async function directPull(u){
     if (!user?.user_id) throw new Error(`Sleeper user '${u}' not found`);
     const state = await sleeper('/state/nfl');
     const week = Math.max(1, Number(state.week) || 1), weeks = week > 1 ? [week, week - 1] : [week];
-    const [raw, pl] = await Promise.all([sleeper(`/user/${user.user_id}/leagues/nfl/${state.season}`), playerList()]);
+    const [raw, pl, trending] = await Promise.all([sleeper(`/user/${user.user_id}/leagues/nfl/${state.season}`), playerList(), sleeper('/players/nfl/trending/add?lookback_hours=48&limit=100')]);
     const info = id => { const x = pl.p[id]; return x ? { player_id:id, name:x[0], position:x[1], team:x[2], injury_status:x[3] } : { player_id:id, name:id, position:null, team:null, injury_status:null }; };
     const mine = {};
     const leagues = await Promise.all((raw || []).map(async L => {
@@ -233,7 +260,8 @@ async function directPull(u){
         my_record: me ? { wins:me.wins, losses:me.losses, ties:me.ties, rank:me.rank, of:rows.length, points_for:me.points_for, points_against:me.points_against } : null,
         standings:rows, my_injuries:myp.filter(x => x.injury_status),
         my_faab_left: my && s.waiver_budget > 0 ? s.waiver_budget - ((my.settings || {}).waiver_budget_used || 0) : null,
-        transactions_weeks:weeks, transactions:tx };
+        transactions_weeks:weeks, transactions:tx,
+        waiver_watch: waiverWatch(rosters, L.roster_positions, trending, info, myp.filter(x => x.injury_status)) };
     }));
     const order = jget('ffhub_order') || [];
     leagues.forEach((l, i) => { const k = order.indexOf(l.league_id); l.priority = k >= 0 ? k + 1 : 900 + i; });
@@ -316,8 +344,9 @@ async function moveLeague(l, where){
   return `Moved ${l.short_name} to number ${ids.indexOf(l.league_id) + 1}.`;
 }
 async function answer(q){
-  const go = (tab, msg) => { location.hash = tab; return msg; };
-  if (/^(help|\?)/.test(q)) return 'You can type: a day or Pressbox sweep ("Tuesday", "waivers", "pressbox"), a league name, "move [league] to the top/up/down/bottom", "exposure", "finance", "roadmap", "refresh", "dark mode" or "light mode".';
+  const go = (tab, msg) => { if (location.hash.slice(1) === tab) { S.tab = tab; render(); } else location.hash = tab; window.scrollTo(0, 0); return msg; };
+  const ro = /^(run|claim|add|drop|make|submit|set)\b/.test(q) ? ' The hub is read-only, so nothing is claimed or changed on Sleeper; make your moves there.' : '';
+  if (/^(help|\?)/.test(q)) return `You can type: a day or Pressbox sweep ("Tuesday", "waivers", "pressbox"), a league name, "move [league] to the top/up/down/bottom", "exposure"${isOwner() ? ', "finance"' : ''}, "refresh", "dark mode" or "light mode". The hub only reads Sleeper: it shows you what to look at, and you make the moves on Sleeper.`;
   if (/dark/.test(q)) { setTheme('dark', true); return 'Dark mode on.'; }
   if (/light/.test(q)) { setTheme('light', true); return 'Light mode on.'; }
   if (/refresh|update|reload/.test(q)) { if (SNAP) return 'This is a saved snapshot. Refresh works in the live hub on your PC.'; refresh(); return 'Reading from Sleeper now.'; }
@@ -329,13 +358,13 @@ async function answer(q){
   }
   const dayWords = [/mon|post.?mortem/, /tue|waiver run|^waivers?$|claims?/, /wed|post.?waiver|adds|drops|recap/, /thu/, /fri|news/, /sat/, /sun|start.?sit|lineup/];
   const d = dayWords.findIndex(r => r.test(q));
-  if (d >= 0 && !/^(move|open)/.test(q)) { S.day = d; return go('pressbox', `Here is ${DAYS[d].name}: ${DAYS[d].sweep}.`); }
+  if (d >= 0 && !/^(move|open)/.test(q)) { S.day = d; return go('pressbox', `Showing the ${DAYS[d].name} brief (${DAYS[d].sweep}) in the Pressbox.${ro}`); }
   const l = findLeague(q);
   if (l) { S.league = l.league_id; return go('leagues', `Opening ${l.short_name}.`); }
-  if (/sweep|today|press/.test(q)) { S.day = (new Date().getDay() + 6) % 7; return go('pressbox', `Here is today's sweep: ${DAYS[S.day].sweep}.`); }
+  if (/sweep|today|press/.test(q)) { S.day = (new Date().getDay() + 6) % 7; return go('pressbox', `Showing today's brief (${DAYS[S.day].sweep}) in the Pressbox.${ro}`); }
   if (/expos|stock|own/.test(q)) return go('exposure', 'Here is your player exposure.');
-  if (/money|financ|fee|prize|pay/.test(q)) return go('finance', 'Here is finance.');
-  if (/road|plan|next/.test(q)) return go('roadmap', 'Here is the roadmap.');
+  if (/money|financ|fee|prize|pay/.test(q) && isOwner()) return go('finance', 'Here is finance.');
+  if (/histor|draft/.test(q) && isOwner()) return go('history', 'Here is league history (paid, coming).');
   if (/connect|yahoo|sleeper/.test(q)) return go('connections', 'Here are your connections.');
   if (/overview|home|all|order|priorit/.test(q)) return go('overview', 'Here is the overview. Use Edit order, or type "move [league] to the top".');
   return 'I did not catch that. Type "help" to see what I can do.';
@@ -345,7 +374,7 @@ document.addEventListener('submit', async e => {
     e.preventDefault();
     const q = jget('ffhub_quick'); if (!q) return;
     if (q.pin && pinHash(q.username, $('#quickpin').value.trim()) !== q.pin) { $('#pinmsg').textContent = 'That PIN does not match.'; return; }
-    store.set('ffhub_username', q.username); location.hash = 'overview'; render(); refresh(); return;
+    store.set('ffhub_username', q.username); store.set('ffhub_unlock', q.pin ? q.username.toLowerCase() : ''); location.hash = 'overview'; render(); refresh(); return;
   }
   if (e.target.id === 'quickform') {
     e.preventDefault();
@@ -358,7 +387,7 @@ document.addEventListener('submit', async e => {
   if (e.target.id === 'signform') {
     e.preventDefault();
     const u = $('#signname').value.trim(); if (!u) return;
-    store.set('ffhub_username', u); S.tab = 'overview'; history.replaceState(null, '', '#overview');
+    store.set('ffhub_username', u); store.set('ffhub_unlock', ''); S.tab = 'overview'; history.replaceState(null, '', '#overview');
     render(); refresh(); return;
   }
   if (e.target.id !== 'askform') return;
@@ -492,12 +521,15 @@ function sweepPostMortem(p){
   return `<table class="stack"><thead><tr><th>League</th><th>Record</th><th>Rank</th><th class="num">Points for</th><th>Sleeper</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 function sweepWaivers(p){
-  return `<div class="grid">${p.leagues.map(l => {
-    const holes = l.my_injuries.filter(x => ['Out','IR','Sus','PUP','Doubtful'].includes(x.injury_status)).sort(injSort);
+  return `<p class="meta">Free in each league right now, and being added most across all of Sleeper in the last 48 hours. Only positions that league can start. <b>Fills a hole</b> means you have a player out at that position. These are facts to start from, not picks: check each league's own scoring, then claim on Sleeper.</p>
+  <div class="grid">${p.leagues.map(l => {
+    const holes = l.my_injuries.filter(x => OUT.includes(x.injury_status)).sort(injSort);
+    const w = l.waiver_watch || [];
     return `<div class="card"><h3>${esc(l.short_name)}</h3>
       <div class="row"><span>FAAB left</span><b>${l.my_faab_left != null ? '$' + l.my_faab_left : 'No FAAB'}</b></div>
-      <div class="row"><span>Players out</span><b>${holes.length}</b></div>
-      ${holes.length ? `<ul class="list">${holes.map(x => `<li>${esc(x.name)} <span class="meta">${esc(x.position)} · ${esc(x.slot)}</span> <span class="inj">${esc(x.injury_status)}</span></li>`).join('')}</ul>` : '<div class="meta">No one out.</div>'}
+      ${holes.length ? `<div class="row"><span>Your players out</span><b>${holes.map(x => `${esc(x.name)} <span class="meta">${esc(x.position)}</span> <span class="inj">${esc(x.injury_status)}</span>`).join(', ')}</b></div>` : ''}
+      <h4 style="margin:10px 0 4px">Worth a look</h4>
+      ${w.length ? `<ol class="list watch">${w.map(x => `<li><b>${esc(x.name)}</b> <span class="meta">${esc(x.position)} · ${esc(x.team || 'FA')}</span>${x.injury_status ? ` <span class="inj">${esc(x.injury_status)}</span>` : ''}${x.need ? ' <span class="need">Fills a hole</span>' : ''}</li>`).join('')}</ol>` : '<div class="meta">None of the most-added players is free here.</div>'}
       <div style="margin-top:8px">${leagueLink(l)} · <a href="${esc(l.link)}" target="_blank" rel="noopener">League</a></div></div>`;
   }).join('')}</div>`;
 }
@@ -529,7 +561,8 @@ function focusFor(day, p){
   const score = [
     l => { const m = l.my_record, k = l.settings.playoff_teams; if (!m || !k) return [0, '']; const gap = m.rank - k;
       return gap > 0 ? [20 - gap, `${n(gap, 'spot')} outside the top ${k}`] : gap >= -1 ? [15, `rank ${m.rank}, right on the top-${k} line`] : [0, '']; },
-    l => { const o = l.my_injuries.filter(x => OUT.includes(x.injury_status)).length; return [o, `${n(o, 'player')} out${l.my_faab_left != null ? `, $${l.my_faab_left} FAAB left` : ''}`]; },
+    l => { const o = l.my_injuries.filter(x => OUT.includes(x.injury_status)).length, f = (l.waiver_watch || []).filter(x => x.need).length;
+      return [o * 2 + f, `${n(o, 'player')} out${f ? `, ${f} free player${f === 1 ? '' : 's'} to fill` : ''}${l.my_faab_left != null ? `, $${l.my_faab_left} FAAB left` : ''}`]; },
     l => { const t = l.transactions.filter(x => x.adds.length || x.drops.length).length; return [t, `${n(t, 'add or drop', )}`.replace('add or drops', 'adds and drops')]; },
     l => { const k = l.my_injuries.filter(x => x.slot === 'starter').length; return [k, `${n(k, 'injured starter')}`]; },
     l => { const k = l.my_injuries.length; return [k, `${n(k, 'injury flag')} on your roster`]; },
@@ -552,15 +585,11 @@ function viewSweeps(){
     <p class="meta">Read ${when(S.pull.read_at)}. Each sweep shows what was read and when; a failed read shows nothing in its place.</p>`;
 }
 
-const ROADMAP = {
-  built: ['Sign-in: quick account card with optional PIN, and "Try the hub" for anyone', 'Runs on a phone, reading Sleeper directly; no PC needed', 'Overview in your own league order (Edit order)', 'Pressbox: one brief for all leagues, Monday to Sunday, with where to spend your time', 'League pages: rules, standings, adds and drops, link to your team', 'Player exposure with Monitor tags (green, yellow, red)', 'Finance: what each league costs and could pay', 'Ask the Hub: typed commands', 'One Refresh now button; refreshes on opening too', 'Light and dark mode', 'Every number shows when it was read; a failed refresh shows nothing old'],
-  next: ['A phone link anyone can open (free web hosting)', 'Daily and weekly rundown: one document for all leagues', 'Weekly results by matchup for the Monday post-mortem', 'Monitor notes on player cards, tags on every screen', 'Enter your own leagues\' fees and payouts', 'Yahoo leagues (parked: needs Yahoo sign-in approval)'],
-  later: ['Accounts with a name and email', 'Year-by-year money: what you spend against what you win', 'League history by season: drafts and strategies, what worked (paid)', 'Suggested waiver claims with reasons (paid)', 'Start/sit by each league\'s scoring (paid)', 'Our own assistant behind Ask the Hub (paid model, cost per user to set)', 'Format-adjusted projections and the 13-point method, checked by an expert', 'Scheduled runs: the Tuesday brief ready without pressing anything'],
-};
-function viewRoadmap(){
-  const col = (title, items, color) => `<div class="card"><h3>${title} <span class="meta">${items.length}</span></h3>${items.map(x => `<div class="step"><span class="dot" style="background:${color}"></span><span>${esc(x)}</span></div>`).join('')}</div>`;
-  return `<h1>Roadmap</h1><p class="sub">Run 8 or more leagues as if they were one, so no claim is missed. Version 1 supplies the facts; the analysis is built on top, one piece at a time.</p>
-    <div class="cols">${col('Built', ROADMAP.built, 'var(--good)')}${col('Next', ROADMAP.next, 'var(--gold)')}${col('Later', ROADMAP.later, 'var(--line)')}</div>`;
+function viewHistory(){
+  return `<h1>League history <span class="pill pay">Paid</span></h1><p class="sub">Coming as a paid feature. Shown to you only, as a preview.</p>
+    <div class="card" style="max-width:640px;border-left:4px solid var(--pay)"><h3>What it will hold, league by league and season by season</h3>
+    <ul class="list"><li>How you drafted, and the strategy you tried</li><li>What worked and what did not, in your own notes</li><li>Final finish and money in and out, to see the trend year on year</li></ul>
+    <p class="meta" style="margin-bottom:0">Each season is stored when it ends, so next year you can open last year's notes before the draft.</p></div>`;
 }
 
 function tagButton(p){
@@ -591,7 +620,7 @@ function viewExposure(){
 const money = v => { const n = parseFloat(String(v).replace(/[^0-9.]/g, '')); return isNaN(n) ? null : n; };
 function viewFinance(){
   const mineOnly = S.rules?.owner_user_id;
-  if (DIRECT && (!S.rules || (mineOnly && S.pull?.user_id !== mineOnly))) return `<h1>Finance</h1><div class="banner info">What each league costs and what you could win, as a quick reference. Entering your own leagues' fees and payouts is coming soon.</div>`;
+  if (!isOwner() || (DIRECT && (!S.rules || (mineOnly && S.pull?.user_id !== mineOnly)))) return `<h1>Finance</h1><div class="banner info">What each league costs and what you could win, as a quick reference. Entering your own leagues' fees and payouts is coming soon.</div>`;
   if (!S.rules) return `<h1>Finance</h1><div class="banner fail">The league rules file could not be read, so no money figures are shown.</div>`;
   const L = S.rules.leagues;
   const paidIn = L.reduce((t, r) => t + (r.paid ? (money(r.entry) || 0) : 0), 0);
@@ -636,14 +665,15 @@ function render(){
   $('#askbtn').style.display = signedIn ? '' : 'none';
   if (!signedIn) { setStatus(''); $('#main').innerHTML = viewSignIn(); setTimeout(() => $('#signname')?.focus(), 0); return; }
   if (!SNAP) $('#who').textContent = S.pull?.username || store.get('ffhub_username');
-  $('#tabs').innerHTML = TABS.map(t => `<a href="#${t[0]}" class="${t[0] === S.tab ? 'on' : ''}">${t[1]}</a>`).join('');
+  if (!tabsFor().some(t => t[0] === S.tab)) S.tab = 'overview';
+  $('#tabs').innerHTML = tabsFor().map(t => `<a href="#${t[0]}" class="${t[0] === S.tab ? 'on' : ''} ${t[2]}"${t[2] === 'owner' ? ' title="Only you see this tab"' : t[2] === 'pay' ? ' title="Paid feature, preview for you only"' : ''}>${t[1]}</a>`).join('');
   const main = $('#main');
   const needs = ['overview','pressbox','leagues','exposure'].includes(S.tab);
   const g = needs ? gate() : '';
-  main.innerHTML = g || { overview:viewOverview, pressbox:viewSweeps, roadmap:viewRoadmap, leagues:viewLeagues, exposure:viewExposure, finance:viewFinance, connections:viewConnections }[S.tab]();
+  main.innerHTML = g || { overview:viewOverview, pressbox:viewSweeps, history:viewHistory, leagues:viewLeagues, exposure:viewExposure, finance:viewFinance, connections:viewConnections }[S.tab]();
 }
 
-function route(){ let h = location.hash.slice(1); if (h === 'sweeps') h = 'pressbox'; S.tab = TABS.some(t => t[0] === h) ? h : 'overview'; render(); }
+function route(){ let h = location.hash.slice(1); if (h === 'sweeps') h = 'pressbox'; S.tab = TABS.some(t => t[0] === h) ? h : 'overview'; render(); }  // render() falls back to Overview for a tab this account cannot see
 
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-go-league]'); if (a) { S.league = a.dataset.goLeague; return; }
@@ -652,7 +682,7 @@ document.addEventListener('click', e => {
   if (b.id === 'askbtn') { $('#ask').classList.add('open'); b.style.display = 'none'; $('#askin').focus(); return; }
   if (b.id === 'askclose') { $('#ask').classList.remove('open'); $('#askbtn').style.display = ''; return; }
   if (b.id === 'quickremove') { try { localStorage.removeItem('ffhub_quick'); } catch {} render(); return; }
-  if (b.id === 'signout') { try { localStorage.removeItem('ffhub_username'); } catch {} S.pull = null; S.failed = null; render(); return; }
+  if (b.id === 'signout') { try { localStorage.removeItem('ffhub_username'); localStorage.removeItem('ffhub_unlock'); } catch {} S.pull = null; S.failed = null; render(); return; }
   if (b.id === 'theme') { setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true); return; }
   if (b.id === 'editorder') { S.editing = true; S.draft = S.pull.leagues.map(l => l.league_id); render(); return; }
   if (b.id === 'cancelorder') { S.editing = false; render(); return; }
