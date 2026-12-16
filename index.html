@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FF League Hub</title>
+<meta name="claude:search" content="A read-only fantasy football hub that shows several leagues as one: records and ranks, league rules, standings, recent adds and drops, player exposure across leagues with colour tags, and entry fees and payouts. League cards can be put in your own order. A daily Pressbox brief from Monday to Sunday, a roadmap, a typed command box, and a sign-in screen. Green and yellow dashboard in light or dark mode.">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6f6f3,#0e1215);--panel:light-dark(#fff,#161b20);--ink:light-dark(#1b1f24,#eceff2);--muted:light-dark(#5f6973,#98a2ad);
+ --line:light-dark(#e2e2dc,#262d34);--accent:light-dark(#1f6f5c,#4cc3a1);--accent-ink:light-dark(#fff,#0b1713);--soft:light-dark(#e9f2ef,#16302a);
+ --gold:#f5c518;--good:light-dark(#1a7f4b,#4cc38a);--warn:light-dark(#a96a00,#e0a44a);--bad:light-dark(#b42318,#f0776b);
+ --warnbg:light-dark(#fbf0dc,#3a2d14);--badbg:light-dark(#fbe6e3,#3b1a17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,Helvetica,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px}
+.brand b{color:var(--accent)}
+.brand svg{width:34px;height:34px;flex:none}
+.sp{flex:1}
+input{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;min-height:40px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.status{color:var(--muted);font-size:13px}
+nav{display:flex;gap:8px;padding:12px 16px 14px;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{flex:none;scroll-snap-align:start;display:flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);white-space:nowrap;text-decoration:none;font-weight:700;font-size:14px;box-shadow:0 3px 0 var(--line);transition:transform .08s}
+nav a:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+nav a.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:0 3px 0 var(--gold)}
+@media(prefers-reduced-motion:reduce){nav a{transition:none}}
+@media(max-width:600px){
+ header{padding:10px 14px;gap:8px}
+ .brand{order:1;font-size:17px}.brand svg{width:30px;height:30px}
+ #theme{order:2;margin-left:auto;min-height:34px;padding:4px 10px;font-size:13px}
+ header .sp{display:none}
+ #live{order:3;width:100%}#live #refresh{margin-left:auto}
+ #status{order:4;width:100%;font-size:12px}
+ nav{padding:10px 12px 12px}
+ .days{gap:4px}.days button{font-size:14px;padding:6px 2px;min-height:44px}.days .sw{display:none}
+ main{padding:16px 12px 90px}
+}
+.signin{max-width:440px;margin:5vh auto 0;display:grid;gap:14px}
+.signin .center{text-align:center}
+.signin svg{width:76px;height:76px}
+.signin .box h2{margin:0 0 4px}
+.signin input{width:100%;margin:10px 0 8px;text-align:center}
+.signin button{width:100%;min-height:48px;font-size:16px}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:26px;line-height:1.1;margin:0 0 4px}
+h2{font-size:17px;margin:26px 0 10px}
+.sub{color:var(--muted);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;position:relative}
+.card.moving{outline:2px solid var(--gold)}
+.card h3{margin:0 0 2px;font-size:16px}
+.meta{color:var(--muted);font-size:13px}
+.big{font-size:30px;font-weight:700;line-height:1.1;margin:8px 0 2px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.row span:last-child{text-align:right}
+.pill{display:inline-block;font-size:12px;border-radius:6px;padding:1px 8px;font-weight:700;background:var(--soft);color:var(--accent);margin-right:4px}
+.pill.gold{background:var(--gold);color:#14201b}
+.inj{color:var(--bad);font-weight:700}
+.banner{border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:14px}
+.banner.info{background:var(--soft)}
+.banner.snap{background:var(--warnbg);border:1px solid var(--warn)}
+.banner.fail{background:var(--badbg);border:1px solid var(--bad)}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);background:var(--bg);font-weight:700}
+tr:last-child td{border-bottom:none}
+tr.me td{background:var(--soft)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+a{color:var(--accent)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.seg button{min-height:36px;padding:5px 12px;font-size:14px}
+.seg button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--accent)}
+.tag{position:absolute;top:10px;right:10px;width:26px;height:26px;min-height:0;border-radius:50%;border:2px solid var(--line);padding:0;background:transparent}
+.tag.green{background:var(--good);border-color:var(--good)}
+.tag.yellow{background:var(--gold);border-color:var(--gold)}
+.tag.red{background:var(--bad);border-color:var(--bad)}
+.scroll{overflow-x:auto}
+.coming{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;color:var(--muted);margin-top:10px;font-size:14px}
+.coming b{color:var(--ink)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.days button{padding:8px 4px;font-size:13px;line-height:1.2;min-height:52px}
+.days button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.days button.today{box-shadow:inset 0 -3px 0 var(--gold)}
+.list{margin:6px 0 0;padding-left:20px}.list li{margin:3px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.step{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.step:first-of-type{border-top:0}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;margin-top:4px}
+#askbtn{position:fixed;right:16px;bottom:16px;z-index:8;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+#ask{position:fixed;right:16px;bottom:16px;width:360px;max-width:calc(100vw - 32px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.22);display:none;flex-direction:column;z-index:9}
+#ask.open{display:flex}
+#asklog{padding:12px;height:240px;overflow:auto;font-size:14px}
+#asklog p{margin:0 0 8px}#asklog .me{text-align:right;color:var(--accent);font-weight:700}
+#askform{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}#askform input{flex:1}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.8em;color:var(--muted);white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');const h=t.tHead||t;c.dataset.l=h.rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="-70 -70 140 140" aria-hidden="true"><rect x="-70" y="-70" width="140" height="140" rx="30" fill="#f5c518"/><path d="M-38 38V-38H8M-38 0H0" fill="none" stroke="#14201b" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 38V-38M18 0H50M50 -38V38" fill="none" stroke="#1f6f5c" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>FF League <b>Hub</b></span>
+  </div>
+  <div class="sp"></div>
+  <div id="live" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <span id="who" class="meta"></span>
+    <button id="refresh" class="primary">Refresh now</button>
+  </div>
+  <span class="status" id="status">Not read yet.</span>
+  <button id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
+</header>
+<nav id="tabs"></nav>
+<main id="main"></main>
+<button id="askbtn" class="primary">Ask the Hub</button>
+<div id="ask" role="dialog" aria-label="Ask the Hub">
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)"><b>Ask the Hub</b><button id="askclose" style="min-height:32px;padding:2px 10px">Close</button></div>
+  <div id="asklog"><p>Try: "Tuesday sweep", "open Kits Feet", "move Sikhs to the top", "exposure", "dark mode" or "help".</p><p class="meta">Simple typed commands for now. Written answers come later, with a paid assistant.</p></div>
+  <form id="askform"><input id="askin" placeholder="What do you want to do?" autocomplete="off" aria-label="Ask the Hub"><button class="primary">Go</button></form>
+</div>
+
+<script id="ffsnapshot">window.FF_SNAPSHOT=null;</script>
+<script>
+{
+const SNAP = window.FF_SNAPSHOT;
+const TABS = [['overview','Overview'],['pressbox','Pressbox'],['leagues','Leagues'],['exposure','Player exposure'],['finance','Finance'],['connections','Connections'],['roadmap','Roadmap']];
+const TAGS = ['', 'green', 'yellow', 'red'];
+const TAG_WORD = { green:'good', yellow:'caution', red:'no' };
+const S = { pull:null, failed:null, rules:null, monitor:{}, tab:'overview', league:null, filter:'', editing:false, draft:[], day:(new Date().getDay() + 6) % 7 };
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const when = iso => iso ? new Date(iso).toLocaleString('en-CA', { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : 'not read';
+const rec = r => r ? `${r.wins}-${r.losses}${r.ties ? '-' + r.ties : ''}` : '—';
+const store = { get(k){ try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
+const rulesFor = id => S.rules?.leagues?.find(r => r.league_id === id);
+
+// Where data comes from: the PC server (localhost), a saved snapshot, or Sleeper straight from this browser.
+const DIRECT = !SNAP && !['localhost','127.0.0.1'].includes(location.hostname);
+const SLEEPER = 'https://api.sleeper.app/v1';
+const jget = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+async function sleeper(path){
+  let last;
+  for (let a = 0; a < 3; a++) {
+    try {
+      const r = await fetch(SLEEPER + path);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const t = await r.text();
+      return t.trim() === 'null' ? null : JSON.parse(t);
+    } catch (e) { last = e; if (a < 2) await wait(500 * (a + 1)); }
+  }
+  throw new Error(`Sleeper read failed for ${path}: ${last.message}`);
+}
+
+// Sleeper asks for the full player list at most once a day. Keep a small copy on this device.
+async function playerList(){
+  const c = jget('ffhub_players');
+  if (c && Date.now() - Date.parse(c.read_at) < 864e5) return c;
+  const raw = await sleeper('/players/nfl');
+  const p = {};
+  for (const [id, x] of Object.entries(raw || {})) p[id] = [x.full_name || `${x.first_name || ''} ${x.last_name || ''}`.trim(), x.position || null, x.team || null, x.injury_status || null];
+  const fresh = { read_at: new Date().toISOString(), p };
+  jset('ffhub_players', fresh);
+  return fresh;
+}
+
+const pts = (s, f) => Math.round(((s?.[f] || 0) + (s?.[f + '_decimal'] || 0) / 100) * 100) / 100;
+
+function exposureOf(leagues, mine){
+  const by = {};
+  for (const l of leagues) for (const p of mine[l.league_id] || []) {
+    (by[p.player_id] = by[p.player_id] || { player_id:p.player_id, name:p.name, position:p.position, team:p.team, injury_status:p.injury_status, leagues:[] })
+      .leagues.push({ league_id:l.league_id, name:l.short_name, slot:p.slot });
+  }
+  const n = leagues.length;
+  const players = Object.values(by).map(e => ({ ...e, count:e.leagues.length, percent: n ? Math.round(100 * e.leagues.length / n) : 0 }))
+    .sort((a, b) => b.count - a.count || String(a.name).localeCompare(String(b.name)));
+  return { denominator:n, denominator_label:`${n} live league${n === 1 ? '' : 's'} (Sleeper only; Yahoo not connected)`, players };
+}
+
+// One pull, all or nothing: any failed read means no data at all.
+async function directPull(u){
+  const attempted_at = new Date().toISOString(), t0 = performance.now();
+  try {
+    if (!/^[A-Za-z0-9_]{1,40}$/.test(u)) throw new Error(`Not a valid Sleeper username: '${u}'`);
+    const user = await sleeper('/user/' + encodeURIComponent(u));
+    if (!user?.user_id) throw new Error(`Sleeper user '${u}' not found`);
+    const state = await sleeper('/state/nfl');
+    const week = Math.max(1, Number(state.week) || 1), weeks = week > 1 ? [week, week - 1] : [week];
+    const [raw, pl] = await Promise.all([sleeper(`/user/${user.user_id}/leagues/nfl/${state.season}`), playerList()]);
+    const info = id => { const x = pl.p[id]; return x ? { player_id:id, name:x[0], position:x[1], team:x[2], injury_status:x[3] } : { player_id:id, name:id, position:null, team:null, injury_status:null }; };
+    const mine = {};
+    const leagues = await Promise.all((raw || []).map(async L => {
+      const id = String(L.league_id);
+      const [rosters, users, ...txw] = await Promise.all([sleeper(`/league/${id}/rosters`), sleeper(`/league/${id}/users`), ...weeks.map(w => sleeper(`/league/${id}/transactions/${w}`))]);
+      const ub = {}; (users || []).forEach(x => ub[x.user_id] = x);
+      const rows = (rosters || []).map(r => { const o = ub[r.owner_id], s = r.settings || {};
+        return { roster_id:r.roster_id, owner_id:r.owner_id, manager:o?.display_name ?? null, team_name:o?.metadata?.team_name || o?.display_name || null,
+          wins:s.wins || 0, losses:s.losses || 0, ties:s.ties || 0, points_for:pts(s, 'fpts'), points_against:pts(s, 'fpts_against') }; })
+        .sort((a, b) => b.wins - a.wins || b.ties - a.ties || b.points_for - a.points_for);
+      rows.forEach((r, i) => r.rank = i + 1);
+      const team = {}; rows.forEach(r => team[r.roster_id] = r.team_name);
+      const side = obj => Object.entries(obj || {}).map(([pid, rid]) => ({ ...info(pid), team_name:team[rid] }));
+      const tx = [];
+      weeks.forEach((w, i) => (txw[i] || []).forEach(t => tx.push({ transaction_id:t.transaction_id, week:w, type:t.type, status:t.status,
+        created: t.created ? new Date(t.created).toISOString() : null, teams:(t.roster_ids || []).map(x => team[x]),
+        adds:side(t.adds), drops:side(t.drops), waiver_bid:t.settings?.waiver_bid ?? null })));
+      tx.sort((a, b) => String(b.created).localeCompare(String(a.created)));
+      const my = (rosters || []).find(r => r.owner_id === user.user_id || (r.co_owners || []).includes(user.user_id));
+      const st = new Set(my?.starters || []), ir = new Set(my?.reserve || []), tx2 = new Set(my?.taxi || []);
+      const myp = (my?.players || []).filter(Boolean).map(p => ({ ...info(p), slot: st.has(p) ? 'starter' : ir.has(p) ? 'ir' : tx2.has(p) ? 'taxi' : 'bench' }));
+      mine[id] = myp;
+      const s = L.settings || {}, me = my ? rows.find(r => r.roster_id === my.roster_id) : null, nm = String(L.name).trim();
+      return { league_id:id, name:nm, short_name:nm, platform:'sleeper', priority:999,
+        link:`https://sleeper.com/leagues/${id}`, team_link:`https://sleeper.com/leagues/${id}/team`, read_at:new Date().toISOString(),
+        status:L.status, season:L.season, total_rosters:L.total_rosters,
+        settings:{ league_type:({0:'redraft',1:'keeper',2:'dynasty'})[s.type] || 'unknown', playoff_week_start:s.playoff_week_start, playoff_teams:s.playoff_teams, waiver_budget:s.waiver_budget },
+        roster_positions:L.roster_positions || [], scoring:{ rec:L.scoring_settings?.rec, bonus_rec_te:L.scoring_settings?.bonus_rec_te },
+        my_roster_id:my?.roster_id ?? null,
+        my_record: me ? { wins:me.wins, losses:me.losses, ties:me.ties, rank:me.rank, of:rows.length, points_for:me.points_for, points_against:me.points_against } : null,
+        standings:rows, my_injuries:myp.filter(x => x.injury_status),
+        my_faab_left: my && s.waiver_budget > 0 ? s.waiver_budget - ((my.settings || {}).waiver_budget_used || 0) : null,
+        transactions_weeks:weeks, transactions:tx };
+    }));
+    const order = jget('ffhub_order') || [];
+    leagues.forEach((l, i) => { const k = order.indexOf(l.league_id); l.priority = k >= 0 ? k + 1 : 900 + i; });
+    leagues.sort((a, b) => a.priority - b.priority);
+    leagues.forEach((l, i) => l.priority = i + 1);
+    return { status:'ok', read_at:new Date().toISOString(), attempted_at, duration_sec: Math.round((performance.now() - t0) / 100) / 10,
+      username:user.display_name, user_id:String(user.user_id), season:String(state.season), week, display_week:state.display_week,
+      players_list_read_at:pl.read_at, league_count:leagues.length, parked_leagues:[], leagues, exposure:exposureOf(leagues, mine) };
+  } catch (e) {
+    return { status:'failed', error:e.message, attempted_at, username:u };
+  }
+}
+
+function setStatus(t){ $('#status').textContent = t; }
+
+async function getJson(url, opts){ const r = await fetch(url, opts); return { ok:r.ok, data: await r.json() }; }
+
+async function refresh(){
+  const u = store.get('ffhub_username');
+  if (!u) { render(); return; }
+  $('#refresh').disabled = true; setStatus('Reading from Sleeper…');
+  try {
+    const data = DIRECT ? await directPull(u) : (await getJson('/pull?username=' + encodeURIComponent(u))).data;
+    if (data.status === 'ok') { S.pull = data; S.failed = null; setStatus(`Read ${when(data.read_at)} · ${data.league_count} leagues · ${data.duration_sec}s`); }
+    else { S.pull = null; S.failed = data; setStatus('Refresh failed.'); }
+  } catch (e) {
+    S.pull = null; S.failed = { error:'Could not reach the hub server. Is ffhub.ps1 -Serve running?', attempted_at:new Date().toISOString() }; setStatus('Refresh failed.');
+  }
+  await loadMonitor();
+  $('#refresh').disabled = false;
+  render();
+}
+
+async function loadMonitor(){ if (DIRECT) { S.monitor = jget('ffhub_monitor') || {}; return; } try { S.monitor = (await getJson('/monitor')).data.players || {}; } catch { S.monitor = {}; } }
+async function loadRules(){ if (DIRECT) { try { const r = await fetch('finance.json'); S.rules = r.ok ? await r.json() : null; } catch { S.rules = null; } return; } try { S.rules = (await getJson('/rules')).data; } catch { S.rules = null; } }
+
+async function cycleTag(id, name){
+  if (SNAP) return;
+  const cur = S.monitor[id]?.tag || '';
+  const next = TAGS[(TAGS.indexOf(cur) + 1) % TAGS.length];
+  if (DIRECT) {
+    if (next) S.monitor[id] = { tag:next, note:S.monitor[id]?.note || '', name, updated_at:new Date().toISOString() }; else delete S.monitor[id];
+    jset('ffhub_monitor', S.monitor); render(); return;
+  }
+  try {
+    const { ok, data } = await getJson('/monitor', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ player_id:id, tag: next || 'none', name }) });
+    if (ok) { S.monitor = data.players || {}; render(); }
+  } catch {}
+}
+
+async function saveOrder(){
+  try {
+    if (DIRECT) { if (!jset('ffhub_order', S.draft)) throw new Error('this browser would not save it'); }
+    else {
+    const { ok, data } = await getJson('/order', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ league_ids: S.draft }) });
+    if (!ok) throw new Error(data.error || 'not saved');
+    }
+    S.pull.leagues = S.draft.map((id, i) => Object.assign(S.pull.leagues.find(l => l.league_id === id), { priority: i + 1 }));
+    S.editing = false; setStatus('League order saved.'); render();
+  } catch (e) { setStatus('Order not saved: ' + e.message); }
+}
+
+function setTheme(t, remember){
+  document.documentElement.dataset.theme = t;
+  $('#theme').textContent = t === 'dark' ? 'Light mode' : 'Dark mode';
+  if (remember) store.set('ffhub_theme', t);
+}
+
+function findLeague(q){
+  const L = S.pull?.leagues || [];
+  return L.find(l => q.includes(l.short_name.toLowerCase()))
+    || L.find(l => l.short_name.toLowerCase().split(/\s+/).some(w => w.length > 3 && !['vancity','league','and'].includes(w) && q.includes(w)));
+}
+async function moveLeague(l, where){
+  const ids = S.pull.leagues.map(x => x.league_id), i = ids.indexOf(l.league_id);
+  ids.splice(i, 1);
+  const j = where === 'top' ? 0 : where === 'bottom' ? ids.length : where === 'up' ? Math.max(0, i - 1) : Math.min(ids.length, i + 1);
+  ids.splice(j, 0, l.league_id);
+  S.draft = ids; await saveOrder();
+  return `Moved ${l.short_name} to number ${ids.indexOf(l.league_id) + 1}.`;
+}
+async function answer(q){
+  const go = (tab, msg) => { location.hash = tab; return msg; };
+  if (/^(help|\?)/.test(q)) return 'You can type: a day or Pressbox sweep ("Tuesday", "waivers", "pressbox"), a league name, "move [league] to the top/up/down/bottom", "exposure", "finance", "roadmap", "refresh", "dark mode" or "light mode".';
+  if (/dark/.test(q)) { setTheme('dark', true); return 'Dark mode on.'; }
+  if (/light/.test(q)) { setTheme('light', true); return 'Light mode on.'; }
+  if (/refresh|update|reload/.test(q)) { if (SNAP) return 'This is a saved snapshot. Refresh works in the live hub on your PC.'; refresh(); return 'Reading from Sleeper now.'; }
+  const mv = q.match(/move (.+?) (?:to )?(?:the )?(top|bottom|up|down)\b/);
+  if (mv) {
+    if (SNAP) return 'Reordering works in the live hub on your PC.';
+    if (!S.pull) return 'Press Refresh now first, so I know your leagues.';
+    const l = findLeague(mv[1]); return l ? await moveLeague(l, mv[2]) : `I could not find a league called "${mv[1]}".`;
+  }
+  const dayWords = [/mon|post.?mortem/, /tue|waiver run|^waivers?$|claims?/, /wed|post.?waiver|adds|drops|recap/, /thu/, /fri|news/, /sat/, /sun|start.?sit|lineup/];
+  const d = dayWords.findIndex(r => r.test(q));
+  if (d >= 0 && !/^(move|open)/.test(q)) { S.day = d; return go('pressbox', `Here is ${DAYS[d].name}: ${DAYS[d].sweep}.`); }
+  const l = findLeague(q);
+  if (l) { S.league = l.league_id; return go('leagues', `Opening ${l.short_name}.`); }
+  if (/sweep|today|press/.test(q)) { S.day = (new Date().getDay() + 6) % 7; return go('pressbox', `Here is today's sweep: ${DAYS[S.day].sweep}.`); }
+  if (/expos|stock|own/.test(q)) return go('exposure', 'Here is your player exposure.');
+  if (/money|financ|fee|prize|pay/.test(q)) return go('finance', 'Here is finance.');
+  if (/road|plan|next/.test(q)) return go('roadmap', 'Here is the roadmap.');
+  if (/connect|yahoo|sleeper/.test(q)) return go('connections', 'Here are your connections.');
+  if (/overview|home|all|order|priorit/.test(q)) return go('overview', 'Here is the overview. Use Edit order, or type "move [league] to the top".');
+  return 'I did not catch that. Type "help" to see what I can do.';
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id === 'quickform-go') {
+    e.preventDefault();
+    const q = jget('ffhub_quick'); if (!q) return;
+    if (q.pin && pinHash(q.username, $('#quickpin').value.trim()) !== q.pin) { $('#pinmsg').textContent = 'That PIN does not match.'; return; }
+    store.set('ffhub_username', q.username); location.hash = 'overview'; render(); refresh(); return;
+  }
+  if (e.target.id === 'quickform') {
+    e.preventDefault();
+    const label = $('#quicklabel').value.trim() || store.get('ffhub_username'), pin = $('#quickpinset').value.trim();
+    if (pin && !/^\d{4,6}$/.test(pin)) { $('#quickmsg').textContent = 'A PIN is 4 to 6 digits, or leave it empty.'; return; }
+    const u = store.get('ffhub_username');
+    jset('ffhub_quick', { username:u, label, pin: pin ? pinHash(u, pin) : null });
+    $('#quickmsg').textContent = 'Saved. It shows on the sign-in screen of this device.'; return;
+  }
+  if (e.target.id === 'signform') {
+    e.preventDefault();
+    const u = $('#signname').value.trim(); if (!u) return;
+    store.set('ffhub_username', u); S.tab = 'overview'; history.replaceState(null, '', '#overview');
+    render(); refresh(); return;
+  }
+  if (e.target.id !== 'askform') return;
+  e.preventDefault();
+  const inp = $('#askin'), q = inp.value.trim(); if (!q) return;
+  const log = $('#asklog');
+  const me = document.createElement('p'); me.className = 'me'; me.textContent = q; log.append(me);
+  inp.value = '';
+  const reply = document.createElement('p'); reply.textContent = await answer(q.toLowerCase()); log.append(reply);
+  log.scrollTop = log.scrollHeight;
+});
+
+const pinHash = (u, pin) => { let h = 5381; for (const c of `${u.toLowerCase()}:${pin}`) h = ((h << 5) + h + c.charCodeAt(0)) >>> 0; return h.toString(36); };
+
+function viewSignIn(){
+  const q = jget('ffhub_quick');
+  const quick = q ? `<div class="card box">
+      <h2>${esc(q.label)} account</h2>
+      <p class="meta">Quick sign-in saved on this device for ${esc(q.username)}.</p>
+      <form id="quickform-go">${q.pin ? `<input id="quickpin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN" aria-label="PIN">` : ''}
+      <button class="primary">Open my hub</button></form>
+      <p id="pinmsg" class="inj" role="alert"></p>
+    </div>` : '';
+  return `<div class="signin">
+    <div class="center">${document.querySelector('.brand svg').outerHTML}
+    <h1 style="margin-top:12px">FF League <span style="color:var(--accent)">Hub</span></h1>
+    <p class="sub" style="margin:6px 0 0">All your leagues as one. Read-only: no password, nothing is ever changed on Sleeper.</p></div>
+    ${quick}
+    <div class="card box">
+      <h2>${q ? 'Someone else' : 'Try the hub'}</h2>
+      <p class="meta">Type a Sleeper username. Every Sleeper league on that account loads by itself.</p>
+      <form id="signform"><input id="signname" placeholder="Sleeper username" autocomplete="username" autocapitalize="none" spellcheck="false" aria-label="Sleeper username"><button class="primary">Open the hub</button></form>
+    </div>
+    <p class="meta center">Yahoo, and accounts with a name and email, are coming later.</p>
+  </div>`;
+}
+
+function gate(){
+  if (S.failed) return `<div class="banner fail"><b>Refresh failed.</b> ${esc(S.failed.error)}<br><span class="meta">Tried ${when(S.failed.attempted_at)}. Nothing is shown, so no old numbers pass for current ones.</span></div>`;
+  if (!S.pull) return `<div class="banner info">Nothing read yet. Enter your Sleeper username and press <b>Refresh now</b>.</div>`;
+  return '';
+}
+
+function snapNote(){
+  return SNAP ? `<div class="banner snap"><b>Saved snapshot, not live.</b> Read from Sleeper ${when(S.pull?.read_at)}; the live hub runs on your PC (ffhub.ps1 -Serve) and reads Sleeper each time you press Refresh now.</div>` : '';
+}
+
+function viewOverview(){
+  const p = S.pull;
+  const list = S.editing ? S.draft.map(id => p.leagues.find(l => l.league_id === id)) : p.leagues;
+  const cards = list.map((l, i) => {
+    const m = l.my_record;
+    const num = S.editing ? i + 1 : l.priority;
+    return `<div class="card ${S.editing ? 'moving' : ''}">
+      <div><span class="pill ${num === 1 ? 'gold' : ''}">#${num}</span><span class="pill">${esc(l.settings.league_type)}</span></div>
+      <h3 style="margin-top:8px">${esc(l.short_name)}</h3>
+      <div class="big">${rec(m)}</div>
+      <div>${m ? `Rank ${m.rank} of ${m.of} · ${m.points_for} points for` : 'Your team was not found in this league'}</div>
+      <div class="${l.my_injuries.length ? 'inj' : 'meta'}" style="margin-top:4px">${l.my_injuries.length} injury flag${l.my_injuries.length === 1 ? '' : 's'} on your roster</div>
+      <div class="row" style="margin-top:8px"><span class="meta">Read ${when(l.read_at)}</span><span><a href="${esc(l.team_link)}" target="_blank" rel="noopener">My team on Sleeper</a></span></div>
+      ${S.editing
+        ? `<div style="display:flex;gap:8px;margin-top:6px"><button data-move="-1" data-id="${esc(l.league_id)}" style="flex:1" ${i === 0 ? 'disabled' : ''}>Move up</button><button data-move="1" data-id="${esc(l.league_id)}" style="flex:1" ${i === list.length - 1 ? 'disabled' : ''}>Move down</button></div>`
+        : `<button data-open="${esc(l.league_id)}" style="margin-top:6px;width:100%">Open league</button>`}
+    </div>`;
+  }).join('');
+  const tools = SNAP ? '' : S.editing
+    ? `<button id="saveorder" class="primary">Save order</button> <button id="cancelorder">Cancel</button>`
+    : `<button id="editorder">Edit order</button>`;
+  const parked = p.parked_leagues.length ? p.parked_leagues.map(x => esc(x.name)).join(', ') : 'Yahoo leagues';
+  return `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1"><h1>Overview</h1><p class="sub">${esc(p.username)} · ${p.league_count} Sleeper leagues in your priority order · NFL week ${p.week}</p></div><div>${tools}</div></div>
+    ${S.editing ? '<div class="banner info">Move the leagues into the order you want, then press <b>Save order</b>. The order is kept on this device and used on every screen.</div>' : ''}
+    ${snapNote()}<div class="grid">${cards}</div>
+    <p class="meta" style="margin-top:16px">Yahoo is parked, so ${parked} are not shown. Injury statuses come from Sleeper's player list, read ${when(p.players_list_read_at)}</p>`;
+}
+
+function viewLeagues(){
+  const p = S.pull;
+  const l = p.leagues.find(x => x.league_id === S.league) || p.leagues[0];
+  const r = rulesFor(l.league_id);
+  const seg = p.leagues.map(x => `<button data-league="${esc(x.league_id)}" class="${x.league_id === l.league_id ? 'on' : ''}">${esc(x.short_name)}</button>`).join('');
+  const s = l.settings, sc = l.scoring || {};
+  const live = [
+    ['Format', `${s.league_type}, ${l.total_rosters} teams${l.roster_positions.includes('SUPER_FLEX') ? ', superflex' : ''}`],
+    ['Per catch', sc.rec !== undefined ? `${sc.rec} point${sc.rec === 1 ? '' : 's'}${sc.bonus_rec_te ? `, TE +${sc.bonus_rec_te}` : ''}` : '—'],
+    ['Playoffs', s.playoff_week_start ? `From week ${s.playoff_week_start}, ${s.playoff_teams} teams` : '—'],
+    ['Waivers', s.waiver_budget ? `FAAB, $${s.waiver_budget} budget` : 'Waiver order'],
+  ];
+  const fileRows = r ? [['Scoring', r.scoring], ['Roster', r.roster], ['Notes', r.notes]] : [];
+  const stand = l.standings.map(t => `<tr class="${t.roster_id === l.my_roster_id ? 'me' : ''}"><td>${t.rank}</td><td>${esc(t.team_name)}<div class="meta">${esc(t.manager)}</div></td><td>${rec(t)}</td><td class="num">${t.points_for}</td><td class="num">${t.points_against}</td></tr>`).join('');
+  const moves = l.transactions.length ? l.transactions.map(t => `<tr><td>${when(t.created)}</td><td>${esc(t.type.replace('_',' '))}</td><td>${esc(t.teams.join(', '))}</td><td>${t.adds.map(a => '+ ' + esc(a.name) + ' <span class="meta">' + esc(a.position || '') + '</span>').join('<br>')}${t.waiver_bid != null ? ` <span class="meta">($${esc(t.waiver_bid)})</span>` : ''}</td><td>${t.drops.map(d => '− ' + esc(d.name)).join('<br>')}</td></tr>`).join('')
+    : `<tr><td colspan="5" class="meta">No moves in weeks ${l.transactions_weeks.join(' and ')}.</td></tr>`;
+  const inj = l.my_injuries.length ? l.my_injuries.map(x => `<div class="row"><span>${esc(x.name)} <span class="meta">${esc(x.position)} · ${esc(x.team || 'FA')} · ${esc(x.slot)}</span></span><span class="inj">${esc(x.injury_status)}</span></div>`).join('') : '<div class="meta">No injury flags on your roster.</div>';
+  return `<h1>Leagues</h1><p class="sub">One page per league. Rosters and free agents stay on Sleeper: open them with the link.</p>
+    ${snapNote()}<div class="seg">${seg}</div>
+    <div class="two">
+      <div class="card"><h3>${esc(l.short_name)}</h3><div class="meta">${esc(l.name)} · Sleeper</div>
+        <div style="margin:10px 0"><a href="${esc(l.team_link)}" target="_blank" rel="noopener"><b>Open my team on Sleeper</b></a> · <a href="${esc(l.link)}" target="_blank" rel="noopener">League home</a></div>
+        ${live.map(x => `<div class="row"><span>${x[0]}</span><span>${esc(x[1])}</span></div>`).join('')}
+        <div class="meta" style="margin-top:6px">Read from Sleeper ${when(l.read_at)}</div>
+        ${fileRows.length ? `<h2 style="margin-top:16px">From the league rules file</h2>${fileRows.map(x => `<div class="row"><span>${x[0]}</span><span>${esc(x[1])}</span></div>`).join('')}<div class="meta" style="margin-top:6px">${esc(S.rules.source)}</div>` : ''}
+      </div>
+      <div class="card"><h3>My standing</h3>
+        <div class="big">${rec(l.my_record)}</div>
+        <div>${l.my_record ? `Rank ${l.my_record.rank} of ${l.my_record.of}` : ''}</div>
+        <div class="row" style="margin-top:8px"><span>Points for</span><b>${l.my_record?.points_for ?? '—'}</b></div>
+        <div class="row"><span>Points against</span><b>${l.my_record?.points_against ?? '—'}</b></div>
+        <h2 style="margin-top:16px">Injuries on my roster</h2>${inj}
+      </div>
+    </div>
+    <h2>Standings</h2><p class="meta" style="margin-top:-6px">Sorted by wins, ties, then points for. Tiebreakers set in Sleeper are not applied.</p>
+    <table class="stack"><thead><tr><th>#</th><th>Team</th><th>Record</th><th class="num">PF</th><th class="num">PA</th></tr></thead><tbody>${stand}</tbody></table>
+    <h2>Adds and drops, weeks ${l.transactions_weeks.join(' and ')}</h2>
+    <table class="stack"><thead><tr><th>When</th><th>Type</th><th>Team</th><th>Added</th><th>Dropped</th></tr></thead><tbody>${moves}</tbody></table>`;
+}
+
+const DAYS = [
+  { d:'Mon', name:'Monday', sweep:'Post-mortem', what:'Review the weekend results. The Monday night game is still to play.', live: sweepPostMortem, coming:'Results by matchup, what went right and wrong, and Monday night needs.' },
+  { d:'Tue', name:'Tuesday', sweep:'Waiver run', what:'Go league by league, position by position, and have claims ready before each deadline.', live: sweepWaivers, coming:'Suggested claims for each league, with the reasons, ranked by that league\'s own scoring.' },
+  { d:'Wed', name:'Wednesday', sweep:'Post-waiver sweep and recap', what:'Who was added and dropped in each league, so no pickup is missed. Then the weekly recap and a first start/sit pass.', live: sweepPostWaiver, coming:'Weekly recap blurb with analytics for each league and across leagues.' },
+  { d:'Thu', name:'Thursday', sweep:'Start/sit review', what:'Review start/sit, then the Thursday game.', live: sweepStartSit, coming:'Matchup notes for each starter, by position.' },
+  { d:'Fri', name:'Friday', sweep:'News sweep', what:'New news before the weekend.', live: sweepNews, coming:'News for players you own, with how many of your leagues each item touches.' },
+  { d:'Sat', name:'Saturday', sweep:'Smaller news sweep', what:'Same as Friday, smaller. Heavier late in the season when Saturday games are played.', live: sweepNews, coming:'Saturday game check once those games start.' },
+  { d:'Sun', name:'Sunday', sweep:'Full start/sit', what:'Injuries, inactives, weather and game context, with each league\'s own rules applied.', live: sweepStartSit, coming:'Inactives, weather and game script, applied to each league\'s scoring.' },
+];
+const INJ_ORDER = { Out:0, IR:1, Sus:2, PUP:3, Doubtful:4, Questionable:5 };
+const injSort = (a, b) => (INJ_ORDER[a.injury_status] ?? 9) - (INJ_ORDER[b.injury_status] ?? 9);
+const leagueLink = l => `<a href="${esc(l.team_link)}" target="_blank" rel="noopener">My team</a>`;
+
+function sweepPostMortem(p){
+  const rows = p.leagues.map(l => `<tr><td>${esc(l.short_name)}</td><td>${rec(l.my_record)}</td><td>${l.my_record ? `${l.my_record.rank} of ${l.my_record.of}` : '—'}</td><td class="num">${l.my_record?.points_for ?? '—'}</td><td>${leagueLink(l)}</td></tr>`).join('');
+  return `<table class="stack"><thead><tr><th>League</th><th>Record</th><th>Rank</th><th class="num">Points for</th><th>Sleeper</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function sweepWaivers(p){
+  return `<div class="grid">${p.leagues.map(l => {
+    const holes = l.my_injuries.filter(x => ['Out','IR','Sus','PUP','Doubtful'].includes(x.injury_status)).sort(injSort);
+    return `<div class="card"><h3>${esc(l.short_name)}</h3>
+      <div class="row"><span>FAAB left</span><b>${l.my_faab_left != null ? '$' + l.my_faab_left : 'No FAAB'}</b></div>
+      <div class="row"><span>Players out</span><b>${holes.length}</b></div>
+      ${holes.length ? `<ul class="list">${holes.map(x => `<li>${esc(x.name)} <span class="meta">${esc(x.position)} · ${esc(x.slot)}</span> <span class="inj">${esc(x.injury_status)}</span></li>`).join('')}</ul>` : '<div class="meta">No one out.</div>'}
+      <div style="margin-top:8px">${leagueLink(l)} · <a href="${esc(l.link)}" target="_blank" rel="noopener">League</a></div></div>`;
+  }).join('')}</div>`;
+}
+function sweepPostWaiver(p){
+  const added = {};
+  p.leagues.forEach(l => l.transactions.forEach(t => t.adds.forEach(a => { (added[a.name] = added[a.name] || new Set()).add(l.short_name); })));
+  const spot = Object.entries(added).filter(([, v]) => v.size > 1);
+  const blocks = p.leagues.map(l => {
+    const tx = l.transactions.filter(t => t.adds.length || t.drops.length);
+    return `<div class="card"><h3>${esc(l.short_name)} <span class="meta">${tx.length} move${tx.length === 1 ? '' : 's'}</span></h3>
+      ${tx.length ? `<ul class="list">${tx.map(t => `<li><b>${esc(t.teams.join(', '))}</b>: ${t.adds.map(a => '+ ' + esc(a.name)).join(', ')}${t.adds.length && t.drops.length ? '; ' : ''}${t.drops.map(d => '− ' + esc(d.name)).join(', ')}${t.waiver_bid != null ? ` <span class="meta">($${esc(t.waiver_bid)})</span>` : ''}</li>`).join('')}</ul>` : '<div class="meta">No adds or drops.</div>'}</div>`;
+  }).join('');
+  return `<div class="banner info"><b>Spotlight:</b> ${spot.length ? spot.map(([n, v]) => `${esc(n)} (added in ${[...v].map(esc).join(', ')})`).join('; ') : 'no player was added in more than one of your leagues.'}</div><div class="grid">${blocks}</div>`;
+}
+function sweepStartSit(p){
+  const rows = [];
+  p.leagues.forEach(l => l.my_injuries.filter(x => x.slot === 'starter').forEach(x => rows.push({ l, x })));
+  rows.sort((a, b) => injSort(a.x, b.x));
+  return rows.length ? `<p class="meta">Starters with an injury flag, across all leagues.</p><table class="stack"><thead><tr><th>Player</th><th>League</th><th>Status</th><th>Sleeper</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.x.name)} <span class="meta">${esc(r.x.position)} · ${esc(r.x.team || 'FA')}</span></td><td>${esc(r.l.short_name)}</td><td class="inj">${esc(r.x.injury_status)}</td><td>${leagueLink(r.l)}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="banner info">No starter has an injury flag in any league.</div>';
+}
+function sweepNews(p){
+  const hurt = p.exposure.players.filter(x => x.injury_status).sort(injSort);
+  return `<p class="meta">Every player you own with an injury flag, and how many of your leagues he touches.</p><table class="stack"><thead><tr><th>Player</th><th>Status</th><th>Leagues</th></tr></thead><tbody>${hurt.map(x => `<tr><td>${esc(x.name)} <span class="meta">${esc(x.position)} · ${esc(x.team || 'FA')}</span></td><td class="inj">${esc(x.injury_status)}</td><td>${x.count} of ${p.exposure.denominator}: ${x.leagues.map(l => esc(l.name)).join(', ')}</td></tr>`).join('')}</tbody></table>`;
+}
+const OUT = ['Out','IR','Sus','PUP','Doubtful'];
+function focusFor(day, p){
+  const n = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+  const score = [
+    l => { const m = l.my_record, k = l.settings.playoff_teams; if (!m || !k) return [0, '']; const gap = m.rank - k;
+      return gap > 0 ? [20 - gap, `${n(gap, 'spot')} outside the top ${k}`] : gap >= -1 ? [15, `rank ${m.rank}, right on the top-${k} line`] : [0, '']; },
+    l => { const o = l.my_injuries.filter(x => OUT.includes(x.injury_status)).length; return [o, `${n(o, 'player')} out${l.my_faab_left != null ? `, $${l.my_faab_left} FAAB left` : ''}`]; },
+    l => { const t = l.transactions.filter(x => x.adds.length || x.drops.length).length; return [t, `${n(t, 'add or drop', )}`.replace('add or drops', 'adds and drops')]; },
+    l => { const k = l.my_injuries.filter(x => x.slot === 'starter').length; return [k, `${n(k, 'injured starter')}`]; },
+    l => { const k = l.my_injuries.length; return [k, `${n(k, 'injury flag')} on your roster`]; },
+  ][[0, 1, 2, 3, 4, 4, 3][day]];
+  return p.leagues.map(l => { const [v, why] = score(l); return { l, v, why }; }).filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 3);
+}
+
+function viewSweeps(){
+  const today = (new Date().getDay() + 6) % 7, D = DAYS[S.day];
+  const days = DAYS.map((x, i) => `<button data-day="${i}" class="${i === S.day ? 'on' : ''} ${i === today ? 'today' : ''}"><b>${x.d}</b><span class="sw"><br>${esc(x.sweep.split(' ')[0])}</span></button>`).join('');
+  const f = focusFor(S.day, S.pull);
+  return `<h1>Pressbox</h1><p class="sub">One brief for all your leagues, so you know where to spend your time. Then go deep in the league that needs you.</p>
+    ${snapNote()}<div class="days">${days}</div>
+    <h2 style="margin-top:0">${D.name}: ${esc(D.sweep)}</h2><p>${esc(D.what)}</p>
+    <div class="card" style="margin-bottom:14px;border-left:4px solid var(--gold)"><h3>Where to spend your time</h3>
+      ${f.length ? `<ol class="list">${f.map(x => `<li><b>${esc(x.l.short_name)}</b>: ${esc(x.why)} · <a href="#leagues" data-go-league="${esc(x.l.league_id)}">Open</a></li>`).join('')}</ol>` : '<p class="meta" style="margin:4px 0 0">Nothing stands out in any league for this sweep.</p>'}
+    </div>
+    ${D.live(S.pull)}
+    <div class="coming"><span class="pill">Coming</span> <b>${esc(D.coming)}</b></div>
+    <p class="meta">Read ${when(S.pull.read_at)}. Each sweep shows what was read and when; a failed read shows nothing in its place.</p>`;
+}
+
+const ROADMAP = {
+  built: ['Sign-in: quick account card with optional PIN, and "Try the hub" for anyone', 'Runs on a phone, reading Sleeper directly; no PC needed', 'Overview in your own league order (Edit order)', 'Pressbox: one brief for all leagues, Monday to Sunday, with where to spend your time', 'League pages: rules, standings, adds and drops, link to your team', 'Player exposure with Monitor tags (green, yellow, red)', 'Finance: what each league costs and could pay', 'Ask the Hub: typed commands', 'One Refresh now button; refreshes on opening too', 'Light and dark mode', 'Every number shows when it was read; a failed refresh shows nothing old'],
+  next: ['A phone link anyone can open (free web hosting)', 'Daily and weekly rundown: one document for all leagues', 'Weekly results by matchup for the Monday post-mortem', 'Monitor notes on player cards, tags on every screen', 'Enter your own leagues\' fees and payouts', 'Yahoo leagues (parked: needs Yahoo sign-in approval)'],
+  later: ['Accounts with a name and email', 'Year-by-year money: what you spend against what you win', 'League history by season: drafts and strategies, what worked (paid)', 'Suggested waiver claims with reasons (paid)', 'Start/sit by each league\'s scoring (paid)', 'Our own assistant behind Ask the Hub (paid model, cost per user to set)', 'Format-adjusted projections and the 13-point method, checked by an expert', 'Scheduled runs: the Tuesday brief ready without pressing anything'],
+};
+function viewRoadmap(){
+  const col = (title, items, color) => `<div class="card"><h3>${title} <span class="meta">${items.length}</span></h3>${items.map(x => `<div class="step"><span class="dot" style="background:${color}"></span><span>${esc(x)}</span></div>`).join('')}</div>`;
+  return `<h1>Roadmap</h1><p class="sub">Run 8 or more leagues as if they were one, so no claim is missed. Version 1 supplies the facts; the analysis is built on top, one piece at a time.</p>
+    <div class="cols">${col('Built', ROADMAP.built, 'var(--good)')}${col('Next', ROADMAP.next, 'var(--gold)')}${col('Later', ROADMAP.later, 'var(--line)')}</div>`;
+}
+
+function tagButton(p){
+  const t = S.monitor[p.player_id]?.tag || '';
+  const label = t ? `Monitor tag ${t} (${TAG_WORD[t]})` : 'No Monitor tag';
+  return `<button class="tag ${t}" title="${esc(label + (SNAP ? '' : '. Click to change.'))}" aria-label="${esc(label)}" data-tag="${esc(p.player_id)}" data-name="${esc(p.name)}" ${SNAP ? 'disabled' : ''}></button>`;
+}
+
+function viewExposure(){
+  const e = S.pull.exposure, f = S.filter.toLowerCase();
+  const rows = e.players.filter(p => !f || `${p.name} ${p.position} ${p.team}`.toLowerCase().includes(f));
+  const cards = rows.map(p => `<div class="card">${tagButton(p)}
+      <h3 style="padding-right:34px">${esc(p.name)}</h3>
+      <div class="meta">${esc(p.position)} · ${esc(p.team || 'FA')}${p.injury_status ? ` · <span class="inj">${esc(p.injury_status)}</span>` : ''}</div>
+      <div class="big">${p.percent}% <span class="meta" style="font-size:14px">${p.count} of ${e.denominator}</span></div>
+      <div class="bar"><i style="width:${p.percent}%"></i></div>
+      <div class="meta">${p.leagues.map(l => esc(l.name) + (l.slot === 'taxi' || l.slot === 'ir' ? ` (${esc(l.slot)})` : '')).join(' · ')}</div>
+    </div>`).join('');
+  return `<h1>Player exposure</h1><p class="sub">Share of your <b>${esc(e.denominator_label)}</b> where you roster each player. Read ${when(S.pull.read_at)}</p>
+    ${snapNote()}
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+      <input id="filter" placeholder="Filter by name, position or team" value="${esc(S.filter)}" style="width:min(100%,320px)">
+      <span class="meta">${rows.length} of ${e.players.length} players · Monitor tags: green good, yellow caution, red no${SNAP ? ' (tags change in the live hub)' : '. Click the dot to change.'}</span>
+    </div>
+    <div class="grid">${cards}</div>`;
+}
+
+const money = v => { const n = parseFloat(String(v).replace(/[^0-9.]/g, '')); return isNaN(n) ? null : n; };
+function viewFinance(){
+  const mineOnly = S.rules?.owner_user_id;
+  if (DIRECT && (!S.rules || (mineOnly && S.pull?.user_id !== mineOnly))) return `<h1>Finance</h1><div class="banner info">What each league costs and what you could win, as a quick reference. Entering your own leagues' fees and payouts is coming soon.</div>`;
+  if (!S.rules) return `<h1>Finance</h1><div class="banner fail">The league rules file could not be read, so no money figures are shown.</div>`;
+  const L = S.rules.leagues;
+  const paidIn = L.reduce((t, r) => t + (r.paid ? (money(r.entry) || 0) : 0), 0);
+  const won = L.reduce((t, r) => t + (money(r.won) || 0), 0);
+  const nm = r => S.pull?.leagues.find(l => l.league_id === r.league_id)?.name || r.name;
+  const rows = L.map(r => `<tr><td>${esc(nm(r))}<div class="meta">${esc(r.platform === 'yahoo' ? 'Yahoo' : 'Sleeper')}</div></td><td class="num">${esc(r.entry)}</td><td>${esc(r.prizes)}</td><td>${esc(r.weekly_prize)}</td><td class="num">${esc(r.won)}${r.won_notes ? `<div class="meta">${esc(r.won_notes)}</div>` : ''}</td></tr>`).join('');
+  return `<h1>Finance</h1><p class="sub">Entry fees, payouts and winnings in ${esc(S.rules.currency)}. A reference for what each league costs and what you could win. Sleeper and Yahoo hold no money data, so this is entered by hand. Read-only: no league passwords.</p>
+    <div class="grid" style="margin-bottom:16px">
+      <div class="card"><div class="meta">Paid in, ${L.length} leagues</div><div class="big">$${paidIn.toLocaleString('en-CA')}</div></div>
+      <div class="card"><div class="meta">Won so far</div><div class="big">$${won.toLocaleString('en-CA')}</div></div>
+      <div class="card"><div class="meta">Net</div><div class="big" style="color:var(${won - paidIn < 0 ? '--bad' : '--good'})">${won - paidIn < 0 ? '−' : ''}$${Math.abs(won - paidIn).toLocaleString('en-CA')}</div></div>
+    </div>
+    <table class="stack"><thead><tr><th>League</th><th class="num">Entry</th><th>Payouts</th><th>Weekly prize</th><th class="num">Won</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="meta">Source: ${esc(S.rules.source)}. File updated ${esc(S.rules.updated)}. Marcon Pick'em is left out (pick'em is outside version 1).</p>`;
+}
+
+function viewConnections(){
+  const p = S.pull;
+  return `<h1>Connections</h1><p class="sub">Read-only. No passwords. Nothing is ever written to a platform.</p>
+    <table class="stack"><thead><tr><th>Platform</th><th>Account</th><th>Status</th></tr></thead><tbody>
+    <tr><td>Sleeper</td><td>${esc(p ? p.username : store.get('ffhub_username') || '—')}</td><td>${p ? `Linked. Last read ${when(p.read_at)}` : S.failed ? 'Last refresh failed.' : 'Not read yet.'}</td></tr>
+    <tr><td>Yahoo</td><td>—</td><td>Parked, not read yet.${DIRECT ? '' : ' Tyler\'s Yahoo, Marcon CFL and PM League rules and money are in the league rules file.'}</td></tr>
+    </tbody></table>
+    ${SNAP ? '' : (() => { const q = jget('ffhub_quick'); return `
+    <h2>Quick sign-in on this device</h2>
+    <div class="card" style="max-width:520px">
+      <p class="meta" style="margin-top:0">Puts a one-tap card for this account on the sign-in screen, on this device only. The PIN is optional. It keeps other people on this device out of your card, but it is a convenience lock, not real security: your Sleeper data is public to anyone who knows your username.</p>
+      <form id="quickform" style="display:grid;gap:8px">
+        <label>Card name <input id="quicklabel" value="${esc(q?.label || (S.pull?.username ?? store.get('ffhub_username')))}" style="width:100%"></label>
+        <label>PIN (4 to 6 digits, optional) <input id="quickpinset" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" style="width:100%"></label>
+        <div><button class="primary">${q ? 'Update quick sign-in' : 'Save quick sign-in'}</button> ${q ? '<button type="button" id="quickremove">Remove</button>' : ''}</div>
+        <p id="quickmsg" class="meta" role="status"></p>
+      </form>
+    </div>
+    <p><button id="signout">Sign out</button> <span class="meta">Back to the sign-in screen. Your league order, Monitor tags and quick sign-in stay on this device.</span></p>`; })()}`;
+}
+
+function render(){
+  const signedIn = SNAP || store.get('ffhub_username');
+  $('#tabs').style.display = signedIn ? '' : 'none';
+  $('#live').style.display = signedIn && !SNAP ? 'flex' : 'none';
+  $('#askbtn').style.display = signedIn ? '' : 'none';
+  if (!signedIn) { setStatus(''); $('#main').innerHTML = viewSignIn(); setTimeout(() => $('#signname')?.focus(), 0); return; }
+  if (!SNAP) $('#who').textContent = S.pull?.username || store.get('ffhub_username');
+  $('#tabs').innerHTML = TABS.map(t => `<a href="#${t[0]}" class="${t[0] === S.tab ? 'on' : ''}">${t[1]}</a>`).join('');
+  const main = $('#main');
+  const needs = ['overview','pressbox','leagues','exposure'].includes(S.tab);
+  const g = needs ? gate() : '';
+  main.innerHTML = g || { overview:viewOverview, pressbox:viewSweeps, roadmap:viewRoadmap, leagues:viewLeagues, exposure:viewExposure, finance:viewFinance, connections:viewConnections }[S.tab]();
+}
+
+function route(){ let h = location.hash.slice(1); if (h === 'sweeps') h = 'pressbox'; S.tab = TABS.some(t => t[0] === h) ? h : 'overview'; render(); }
+
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-go-league]'); if (a) { S.league = a.dataset.goLeague; return; }
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.day) { S.day = Number(b.dataset.day); render(); return; }
+  if (b.id === 'askbtn') { $('#ask').classList.add('open'); b.style.display = 'none'; $('#askin').focus(); return; }
+  if (b.id === 'askclose') { $('#ask').classList.remove('open'); $('#askbtn').style.display = ''; return; }
+  if (b.id === 'quickremove') { try { localStorage.removeItem('ffhub_quick'); } catch {} render(); return; }
+  if (b.id === 'signout') { try { localStorage.removeItem('ffhub_username'); } catch {} S.pull = null; S.failed = null; render(); return; }
+  if (b.id === 'theme') { setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true); return; }
+  if (b.id === 'editorder') { S.editing = true; S.draft = S.pull.leagues.map(l => l.league_id); render(); return; }
+  if (b.id === 'cancelorder') { S.editing = false; render(); return; }
+  if (b.id === 'saveorder') { saveOrder(); return; }
+  if (b.dataset.move) { const i = S.draft.indexOf(b.dataset.id), j = i + Number(b.dataset.move); if (j >= 0 && j < S.draft.length) { [S.draft[i], S.draft[j]] = [S.draft[j], S.draft[i]]; render(); } return; }
+  if (b.dataset.open) { S.league = b.dataset.open; location.hash = 'leagues'; return; }
+  if (b.dataset.league) { S.league = b.dataset.league; render(); return; }
+  if (b.dataset.tag) cycleTag(b.dataset.tag, b.dataset.name);
+});
+document.addEventListener('input', e => {
+  if (e.target.id !== 'filter') return;
+  S.filter = e.target.value; const pos = e.target.selectionStart; render();
+  const n = $('#filter'); n.focus(); n.setSelectionRange(pos, pos);
+});
+window.addEventListener('hashchange', route);
+
+setTheme(store.get('ffhub_theme') === 'dark' ? 'dark' : 'light', false);
+if (SNAP) {
+  S.pull = SNAP.pull; S.rules = SNAP.rules; S.monitor = SNAP.monitor || {};
+  $('#live').style.display = 'none';
+  setStatus(`Snapshot · read ${when(S.pull.read_at)}`);
+  route();
+} else {
+  $('#refresh').addEventListener('click', refresh);
+  Promise.all([loadRules(), loadMonitor()]).then(() => { route(); if (store.get('ffhub_username')) refresh(); });
+}
+}
+</script>
+</body>
+</html>
