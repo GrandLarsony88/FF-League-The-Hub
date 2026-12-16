@@ -30,6 +30,7 @@ nav::-webkit-scrollbar{display:none}
 nav a{flex:none;scroll-snap-align:start;display:flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);white-space:nowrap;text-decoration:none;font-weight:700;font-size:14px;box-shadow:0 3px 0 var(--line);transition:transform .08s}
 nav a:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
 nav a.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:0 3px 0 var(--gold)}
+nav a.home{flex-direction:column;justify-content:center;line-height:1.15}nav a.home small{font-size:11px;font-weight:400;opacity:.75}
 nav a.owner{border-style:dashed}nav a.owner::before{content:'';width:10px;height:12px;margin-right:7px;flex:none;background:currentColor;opacity:.7;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M2 5V3.5a3 3 0 0 1 6 0V5h1v7H1V5zm1.5 0h3V3.5a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M2 5V3.5a3 3 0 0 1 6 0V5h1v7H1V5zm1.5 0h3V3.5a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E") center/contain no-repeat}
 nav a.pay{border-color:var(--pay);color:var(--pay);box-shadow:0 3px 0 var(--pay)}nav a.pay.on{background:var(--pay);border-color:var(--pay);color:#fff;box-shadow:0 3px 0 var(--gold)}
 .pill.pay{background:var(--pay);color:#fff}.pill.owner{background:var(--line);color:var(--ink)}
@@ -109,6 +110,9 @@ a{color:var(--accent)}
 .step{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.step:first-of-type{border-top:0}
 .dot{width:12px;height:12px;border-radius:50%;flex:none;margin-top:4px}
 #askbtn{position:fixed;right:16px;bottom:16px;z-index:8;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+#psheet{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:420px;max-width:calc(100vw - 24px);background:var(--panel);border:2px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:14px;z-index:30}
+#psheet textarea{width:100%;min-height:64px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);margin:8px 0}
+button.pl{background:none;border:none;padding:0;min-height:0;font:inherit;color:inherit;text-align:left;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer;box-shadow:none}
 #ask{position:fixed;right:16px;bottom:16px;width:360px;max-width:calc(100vw - 32px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.22);display:none;flex-direction:column;z-index:9}
 #ask.open{display:flex}
 #asklog{padding:12px;height:240px;overflow:auto;font-size:14px}
@@ -137,7 +141,7 @@ a{color:var(--accent)}
 <button id="askbtn" class="primary">Ask the Hub</button>
 <div id="ask" role="dialog" aria-label="Ask the Hub">
   <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)"><b>Ask the Hub</b><button id="askclose" style="min-height:32px;padding:2px 10px">Close</button></div>
-  <div id="asklog"><p>Try: "Tuesday", "Tuesday add waiver suggestions", "do not draft DK Metcalf: not before round 8", "open Kits Feet", "move Sikhs to the top" or "help".</p><p class="meta">Typed commands that open the right screen. The hub only reads Sleeper: you make moves on Sleeper. Written answers come later, with a paid assistant.</p></div>
+  <div id="asklog"><p>Try: "Tuesday", "Tuesday add waiver suggestions", ""monitor [player] red: [why]", "open Kits Feet", "move Sikhs to the top" or "help".</p><p class="meta">Typed commands that open the right screen. The hub only reads Sleeper: you make moves on Sleeper. Written answers come later, with a paid assistant.</p></div>
   <form id="askform"><input id="askin" placeholder="What do you want to do?" autocomplete="off" aria-label="Ask the Hub"><button class="primary">Go</button></form>
 </div>
 
@@ -146,12 +150,12 @@ a{color:var(--accent)}
 {
 const SNAP = window.FF_SNAPSHOT;
 // Tab kinds: '' for everyone, 'owner' only for the owner's account, 'pay' for paid features (owner preview for now).
-const HOME = 'Overview';   // home tab name: to be renamed
-const TABS = [['overview',HOME,''],['leagues','Leagues',''],['pressbox','Pressbox',''],['exposure','Player exposure',''],['finance','Finance','owner'],['connections','Connections',''],
+const HOME = 'Clubhouse';
+const TABS = [['overview',`${HOME}<small>Overview</small>`,'home'],['leagues','Leagues',''],['pressbox','Pressbox',''],['exposure','Player exposure',''],['finance','Finance','owner'],['connections','Connections',''],
   ['history','League history','pay'],['projections','Player projections','pay'],['monitor','Monitor list','pay']];
 const OWNER_ID = '873059963214417920';
 const TAGS = ['', 'green', 'yellow', 'red'];
-const TAG_WORD = { green:'Target', yellow:'Caution', red:'Do not draft' };
+const TAG_WORD = { green:'Go', yellow:'Caution', red:'No go' };
 const S = { lock:null, vault:null, sugg:null, plan:null, editPlan:false, hist:{}, msearch:'', pull:null, failed:null, rules:null, monitor:{}, tab:'overview', league:null, filter:'', editing:false, draft:[], day:(new Date().getDay() + 6) % 7 };
 
 const $ = s => document.querySelector(s);
@@ -181,7 +185,7 @@ async function openVault(pin){
   } catch { return false; }
 }
 function forgetVault(){ S.vault = null; try { localStorage.removeItem('ffhub_vault'); localStorage.removeItem('ffhub_unlock'); } catch {} if (S.lock) S.rules = null; }
-const tabsFor = () => TABS.filter(t => !t[2] || isOwner());
+const tabsFor = () => TABS.filter(t => !['owner','pay'].includes(t[2]) || isOwner());
 const rulesFor = id => S.rules?.leagues?.find(r => r.league_id === id);
 
 // Where data comes from: the PC server (localhost), a saved snapshot, or Sleeper straight from this browser.
@@ -347,7 +351,7 @@ async function setTag(id, tag, name, note){
   } catch {}
   return false;
 }
-const EMOJI = { green:'🟢', yellow:'🟡', red:'🔴' };
+const EMOJI = { green:'✅', yellow:'⚠️', red:'❌' };
 function tagButtons(id, name, inline){
   const t = S.monitor[id]?.tag || '';
   return `<span class="tags ${inline ? 'inline' : ''}" role="group" aria-label="Monitor tag">${['green','yellow','red'].map(c =>
@@ -396,7 +400,7 @@ function findPlayers(q, max){
 }
 async function monitorCommand(q, raw){
   let m = raw.match(/^(?:please\s+)?(?:do not|don'?t|dont|never)\s+draft\s+(.+?)(?:\s*[:,;-]\s*|\s+because\s+|\s+(?=(?:in|before|until|after|unless|but|over|early|late|at)\b)|$)(.*)$/i), tag = 'red';
-  if (!m) { m = raw.match(/^(?:monitor|tag|mark|flag|add)\s+(.+?)\s+(?:as\s+)?(green|yellow|red|target|caution|clear|none|remove)\b\s*[:,;-]?\s*(.*)$/i); if (m) { tag = { target:'green', caution:'yellow', clear:'', none:'', remove:'' }[m[2].toLowerCase()] ?? m[2].toLowerCase(); m = [m[0], m[1], m[3]]; } }
+  if (!m) { m = raw.match(/^(?:monitor|tag|mark|flag|add)\s+(.+?)\s+(?:as\s+)?(green|yellow|red|go|target|caution|nogo|clear|none|remove)\b\s*[:,;-]?\s*(.*)$/i); if (m) { tag = { go:'green', target:'green', caution:'yellow', nogo:'red', clear:'', none:'', remove:'' }[m[2].toLowerCase()] ?? m[2].toLowerCase(); m = [m[0], m[1], m[3]]; } }
   if (!m) { m = raw.match(/^target\s+(.+?)(?:\s*[:,;-]\s*(.*))?$/i); tag = 'green'; }
   if (!m) return null;
   if (SNAP) return 'Monitor tags change in the live hub.';
@@ -406,7 +410,7 @@ async function monitorCommand(q, raw){
   const x = found[0], note = (m[2] || '').trim();
   await setTag(x.player_id, tag, x.name, note || undefined);
   if (S.tab === 'monitor' || S.tab === 'exposure') render();
-  return tag ? `${EMOJI[tag]} ${x.name} (${x.position || ''} ${x.team || 'FA'}) is on your Monitor list as ${TAG_WORD[tag].toLowerCase()}${note ? `, with your note: "${note}"` : ''}.${found[1] ? ` Not him? Be more exact than "${m[1].trim()}".` : ''}`
+  return tag ? `${EMOJI[tag]} ${x.name} (${x.position || ''} ${x.team || 'FA'}) is on your Monitor list as ${TAG_WORD[tag]}${note ? `, with your note: "${note}"` : ''}.${found[1] ? ` Not him? Be more exact than "${m[1].trim()}".` : ''}`
     : `${x.name} is off your Monitor list.`;
 }
 async function answer(q, raw = q){
@@ -555,10 +559,21 @@ function viewOverview(){
     ? `<button id="saveorder" class="primary">Save order</button> <button id="cancelorder">Cancel</button>`
     : `<button id="editorder">Edit order</button>`;
   const parked = p.parked_leagues.length ? p.parked_leagues.map(x => esc(x.name)).join(', ') : 'Yahoo leagues';
-  return `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1"><h1>${esc(HOME)}</h1><p class="sub">${esc(p.username)} · ${p.league_count} Sleeper leagues in your priority order · NFL week ${p.week}</p></div><div>${tools}</div></div>
+  return `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1"><h1>${esc(HOME)}</h1><p class="sub">Overview · ${esc(p.username)} · ${p.league_count} Sleeper leagues in your priority order · NFL week ${p.week}</p></div><div>${tools}</div></div>
     ${S.editing ? '<div class="banner info">Move the leagues into the order you want, then press <b>Save order</b>. The order is kept on this device and used on every screen.</div>' : ''}
     ${snapNote()}<div class="grid">${cards}</div>
     <p class="meta" style="margin-top:16px">Yahoo is parked, so ${parked} are not shown. Injury statuses come from Sleeper's player list, read ${when(p.players_list_read_at)}</p>`;
+}
+
+const pl = (id, name) => `<button class="pl" data-player="${esc(id)}" data-name="${esc(name)}">${esc(name)}</button>${S.monitor[id] ? ' ' + EMOJI[S.monitor[id].tag] : ''}`;
+function renderSheet(){
+  let el = $('#psheet');
+  if (!S.sheet) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'psheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Monitor this player'); document.body.append(el); }
+  const { id, name } = S.sheet, m = S.monitor[id];
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3 style="margin:0">${esc(name)}</h3>${tagButtons(id, name, true)}</div>
+    <textarea data-mnote="${esc(id)}" placeholder="A note for your memory: why he is on your list">${esc(m?.note || '')}</textarea>
+    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center"><span class="meta">${m ? `On your Monitor list: ${EMOJI[m.tag]} ${TAG_WORD[m.tag]}` : 'Pick ✅ go, ⚠️ caution or ❌ no go'}</span><button id="sheetdone" class="primary">Done</button></div>`;
 }
 
 function viewLeagues(){
@@ -575,10 +590,10 @@ function viewLeagues(){
   ];
   const fileRows = r ? [['Scoring', r.scoring], ['Roster', r.roster], ['Notes', r.notes]] : [];
   const stand = l.standings.map(t => `<tr class="${t.roster_id === l.my_roster_id ? 'me' : ''}"><td>${t.rank}</td><td>${esc(t.team_name)}<div class="meta">${esc(t.manager)}</div></td><td>${rec(t)}</td><td class="num">${t.points_for}</td><td class="num">${t.points_against}</td></tr>`).join('');
-  const moves = l.transactions.length ? l.transactions.map(t => `<tr><td>${when(t.created)}</td><td>${esc(t.type.replace('_',' '))}</td><td>${esc(t.teams.join(', '))}</td><td>${t.adds.map(a => '+ ' + esc(a.name) + ' <span class="meta">' + esc(a.position || '') + '</span>').join('<br>')}${t.waiver_bid != null ? ` <span class="meta">($${esc(t.waiver_bid)})</span>` : ''}</td><td>${t.drops.map(d => '− ' + esc(d.name)).join('<br>')}</td></tr>`).join('')
+  const moves = l.transactions.length ? l.transactions.map(t => `<tr><td>${when(t.created)}</td><td>${esc(t.type.replace('_',' '))}</td><td>${esc(t.teams.join(', '))}</td><td>${t.adds.map(a => '+ ' + pl(a.player_id, a.name) + ' <span class="meta">' + esc(a.position || '') + '</span>').join('<br>')}${t.waiver_bid != null ? ` <span class="meta">($${esc(t.waiver_bid)})</span>` : ''}</td><td>${t.drops.map(d => '− ' + pl(d.player_id, d.name)).join('<br>')}</td></tr>`).join('')
     : `<tr><td colspan="5" class="meta">No moves in weeks ${l.transactions_weeks.join(' and ')}.</td></tr>`;
   const inj = l.my_injuries.length ? l.my_injuries.map(x => `<div class="row"><span>${esc(x.name)} <span class="meta">${esc(x.position)} · ${esc(x.team || 'FA')} · ${esc(x.slot)}</span></span><span class="inj">${esc(x.injury_status)}</span></div>`).join('') : '<div class="meta">No injury flags on your roster.</div>';
-  return `<h1>Leagues</h1><p class="sub">One page per league. Rosters and free agents stay on Sleeper: open them with the link.</p>
+  return `<h1>Leagues</h1><p class="sub">One page per league, with your own roster. Other teams and free agents stay on Sleeper: open them with the link.</p>
     ${snapNote()}<div class="seg">${seg}</div>
     <div class="two">
       <div class="card"><h3>${esc(l.short_name)}</h3><div class="meta">${esc(l.name)} · Sleeper</div>
@@ -593,6 +608,11 @@ function viewLeagues(){
         <div class="row" style="margin-top:8px"><span>Points for</span><b>${l.my_record?.points_for ?? '—'}</b></div>
         <div class="row"><span>Points against</span><b>${l.my_record?.points_against ?? '—'}</b></div>
         <h2 style="margin-top:16px">Injuries on my roster</h2>${inj}
+        <h2 style="margin-top:16px">My roster</h2><p class="meta" style="margin-top:-6px">Tap a player to add him to your Monitor list with a note.</p>
+        ${(() => { const mine = p.exposure.players.map(x => ({ x, at:x.leagues.find(y => y.league_id === l.league_id) })).filter(y => y.at);
+          const order = { starter:0, bench:1, ir:2, taxi:3 };
+          return mine.sort((a, b) => (order[a.at.slot] ?? 9) - (order[b.at.slot] ?? 9) || String(a.x.position).localeCompare(String(b.x.position))).map(({ x, at }) =>
+            `<div class="row"><span>${pl(x.player_id, x.name)} <span class="meta">${esc(x.position)} · ${esc(x.team || 'FA')}</span></span><span class="meta">${esc(at.slot)}</span></div>`).join('') || '<p class="meta">No players read.</p>'; })()}
       </div>
     </div>
     <h2>Standings</h2><p class="meta" style="margin-top:-6px">Sorted by wins, ties, then points for. Tiebreakers set in Sleeper are not applied.</p>
@@ -745,7 +765,7 @@ function sweepSuggest(p){
     return `<div class="card" style="border-left:4px solid var(--pay)"><h3>${esc(l.short_name)}</h3>
       <div class="row"><span>FAAB left</span><b>${l.my_faab_left != null ? '$' + l.my_faab_left : 'No FAAB'}</b></div>
       ${tips.length ? `<div class="banner warn" style="margin:8px 0"><b>Lineup first:</b> ${tips.map(esc).join('; ')}.</div>` : ''}
-      ${list.length ? `<ol class="list sugg">${list.map(x => `<li><b>${esc(x.name)}</b> <span class="meta">${esc(x.pos)} · ${esc(x.team)}${x.inj ? ` · <span class="inj">${esc(x.inj)}</span>` : ''}</span>${x.why.map(y => `<span class="why">${esc(y)}</span>`).join('')}</li>`).join('')}</ol>`
+      ${list.length ? `<ol class="list sugg">${list.map(x => `<li><b>${pl(x.id, x.name)}</b> <span class="meta">${esc(x.pos)} · ${esc(x.team)}${x.inj ? ` · <span class="inj">${esc(x.inj)}</span>` : ''}</span>${x.why.map(y => `<span class="why">${esc(y)}</span>`).join('')}</li>`).join('')}</ol>`
         : `<p class="meta">No free player beats your ${tips.length ? 'best lineup' : 'starters'} this week or next.</p>`}
       <div style="margin-top:8px">${leagueLink(l)} · <a href="${esc(l.link)}" target="_blank" rel="noopener">League</a></div></div>`; }).join('')}</div>`;
 }
@@ -810,12 +830,12 @@ function viewMonitor(){
     return `<div class="card"><h3>${EMOJI[tag]} ${title} <span class="meta">${r.length}</span></h3><p class="meta" style="margin:0 0 4px">${help}</p>
       ${r.map(x => `<div class="mrow"><div><b>${esc(x.name)}</b> <span class="meta">${esc(x.info?.[1] || '')} · ${esc(x.info?.[2] || 'FA')}${own[x.id] ? ` · on ${own[x.id]} of your teams` : ''}</span></div>
         <div>${tagButtons(x.id, x.name, true)} <button data-mdel="${esc(x.id)}" title="Remove from the list" aria-label="Remove ${esc(x.name)}">✕</button></div>
-        <textarea data-mnote="${esc(x.id)}" placeholder="Why he is here, e.g. not in the 3rd or 4th round, fine in the 8th">${esc(x.note || '')}</textarea></div>`).join('') || '<p class="meta">No one yet.</p>'}</div>`; };
+        <textarea data-mnote="${esc(x.id)}" placeholder="Why he is on your list (for your memory)">${esc(x.note || '')}</textarea></div>`).join('') || '<p class="meta">No one yet.</p>'}</div>`; };
   return `<h1>Monitor list <span class="pill pay">Paid</span></h1><p class="sub">Your targets, players to be careful with, and your do-not-draft list, with the reason in your own words. Context matters: the same player can be a pass in round 3 and a steal in round 8.</p>
-    <div class="card" style="max-width:640px;margin-bottom:14px"><label>Add any player <input id="msearch" value="${esc(S.msearch)}" placeholder="Type a name, e.g. Metcalf" autocomplete="off" style="width:100%"></label>
+    <div class="card" style="max-width:640px;margin-bottom:14px"><label>Add any player <input id="msearch" value="${esc(S.msearch)}" placeholder="Type a player's name" autocomplete="off" style="width:100%"></label>
       <ul class="list" id="msearchres">${monitorSearch()}</ul>
-      <p class="meta" style="margin-bottom:0">Or tell Ask the Hub: "do not draft DK Metcalf: not in the 3rd or 4th, fine in the 8th".</p></div>
-    <div class="grid">${group('green','Targets','Players you want.')}${group('yellow','Caution','Players to watch before you commit.')}${group('red','Do not draft','Players to pass on, with when or why.')}</div>
+      <p class="meta" style="margin-bottom:0">Or tap a player on the Leagues tab, or tell Ask the Hub: "monitor [player] red: [why]".</p></div>
+    <div class="grid">${group('green','Go','Players you want.')}${group('yellow','Caution','Players to watch before you commit.')}${group('red','No go','Players to pass on, with when or why.')}</div>
     <p class="meta">Saved on this device. Tags also show on Player exposure cards.</p>`;
 }
 function viewProjections(){
@@ -880,7 +900,7 @@ function viewExposure(){
     ${snapNote()}
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
       <input id="filter" placeholder="Filter by name, position or team" value="${esc(S.filter)}" style="width:min(100%,320px)">
-      <span class="meta">${rows.length} of ${e.players.length} players · Monitor: 🟢 target, 🟡 caution, 🔴 do not draft${SNAP ? ' (tags change in the live hub)' : '. Tap to set, tap again to clear.'}</span>
+      <span class="meta">${rows.length} of ${e.players.length} players · Monitor: ✅ go, ⚠️ caution, ❌ no go${SNAP ? ' (tags change in the live hub)' : '. Tap to set, tap again to clear.'}</span>
     </div>
     <div class="grid">${cards}</div>`;
 }
@@ -972,7 +992,9 @@ document.addEventListener('click', e => {
   if (b.dataset.move) { const i = S.draft.indexOf(b.dataset.id), j = i + Number(b.dataset.move); if (j >= 0 && j < S.draft.length) { [S.draft[i], S.draft[j]] = [S.draft[j], S.draft[i]]; render(); } return; }
   if (b.dataset.open) { S.league = b.dataset.open; location.hash = 'leagues'; return; }
   if (b.dataset.league) { S.league = b.dataset.league; render(); return; }
-  if (b.dataset.settag) { const id = b.dataset.tagid, t = S.monitor[id]?.tag === b.dataset.settag ? '' : b.dataset.settag; setTag(id, t, b.dataset.name).then(render); return; }
+  if (b.dataset.player) { S.sheet = { id:b.dataset.player, name:b.dataset.name }; renderSheet(); return; }
+  if (b.id === 'sheetdone') { S.sheet = null; renderSheet(); render(); return; }
+  if (b.dataset.settag) { const id = b.dataset.tagid, t = S.monitor[id]?.tag === b.dataset.settag ? '' : b.dataset.settag; setTag(id, t, b.dataset.name).then(() => { render(); renderSheet(); }); return; }
   if (b.dataset.madd) { setTag(b.dataset.madd, 'yellow', b.dataset.name).then(() => { S.msearch = ''; render(); }); return; }
   if (b.dataset.mdel) { setTag(b.dataset.mdel, '').then(render); return; }
   if (b.id === 'vaultlock') { forgetVault(); render(); return; }
@@ -983,7 +1005,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.mnote) { setTag(t.dataset.mnote, S.monitor[t.dataset.mnote]?.tag || 'yellow', undefined, t.value.trim()); return; }
+  if (t.dataset.mnote) { setTag(t.dataset.mnote, S.monitor[t.dataset.mnote]?.tag || 'yellow', $('#psheet')?.contains(t) ? S.sheet?.name : undefined, t.value.trim()).then(() => { if ($('#psheet')?.contains(t)) renderSheet(); }); return; }
   if (t.dataset.lnote) { const n = jget('ffhub_lnotes') || {}; n[t.dataset.lnote] = t.value; jset('ffhub_lnotes', n); return; }
   if (t.dataset.plansec) { const d = S.day, k = t.dataset.plansec, cur = planFor(d).filter(x => x !== k); S.plan[d] = t.checked ? SECTION_KEYS.filter(x => x === k || cur.includes(x)) : cur; savePlan(); render(); }
 });
