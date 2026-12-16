@@ -1,4 +1,4 @@
-# FF League Hub
+# FF-The Hub
 
 A read-only fantasy football hub that treats all your Sleeper leagues as one.
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FF League Hub</title>
+<title>FF-The Hub</title>
 <meta name="claude:search" content="A read-only fantasy football hub that shows several leagues as one: records and ranks, league rules, standings, recent adds and drops, player exposure across leagues with colour tags, and entry fees and payouts. League cards can be put in your own order. A daily Pressbox brief from Monday to Sunday with a Tuesday waiver watch, a typed command box, and a sign-in screen. Green and yellow dashboard in light or dark mode.">
 <style>
 :root{color-scheme:light dark;
@@ -143,7 +143,7 @@ input.pin{-webkit-text-security:disc;text-security:disc;letter-spacing:.2em}
 <header>
   <div class="brand">
     <svg viewBox="-70 -70 140 140" aria-hidden="true"><rect x="-70" y="-70" width="140" height="140" rx="30" fill="#f5c518"/><path d="M-38 38V-38H8M-38 0H0" fill="none" stroke="#14201b" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 38V-38M18 0H50M50 -38V38" fill="none" stroke="#1f6f5c" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <span>FF League <b>Hub</b></span>
+    <span>FF-The <b>Hub</b></span>
   </div>
   <div class="sp"></div>
   <div id="live" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -180,10 +180,9 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const when = iso => iso ? new Date(iso).toLocaleString('en-CA', { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : 'not read';
 const rec = r => r ? `${r.wins}-${r.losses}${r.ties ? '-' + r.ties : ''}` : '—';
 const store = { get(k){ try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
-// Owner tabs. Once owner.lock.json is on the site, they open only with the owner's PIN: the owner's
-// data is encrypted with it (AES-GCM, key from PBKDF2). Until then, the old device-only check applies.
-const isOwner = () => SNAP || !DIRECT || !!S.vault ||
-  (!S.lock && S.pull?.user_id === OWNER_ID && store.get('ffhub_unlock') === String(S.pull.username || '').toLowerCase());
+// Owner tabs on the live site open only with the owner PIN: the owner's data sits in owner.lock.json,
+// encrypted with it (AES-GCM, key from PBKDF2). Until that file is on the site they stay closed for everyone.
+const isOwner = () => SNAP || !DIRECT || !!S.vault;
 const b64 = u8 => btoa(String.fromCharCode(...u8)), unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 async function pinKey(pin, salt, iter){
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
@@ -192,7 +191,7 @@ async function pinKey(pin, salt, iter){
 async function makeLock(pin, payload){
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iter = 600000;
   const ct = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, await pinKey(pin, salt, iter), new TextEncoder().encode(JSON.stringify(payload)));
-  return { about:'FF League Hub owner data, encrypted with the owner PIN.', v:1, iter, salt:b64(salt), iv:b64(iv), data:b64(new Uint8Array(ct)) };
+  return { about:'FF-The Hub owner data, encrypted with the owner PIN.', v:1, iter, salt:b64(salt), iv:b64(iv), data:b64(new Uint8Array(ct)) };
 }
 async function openVault(pin){
   if (!S.lock || !pin) return false;
@@ -560,7 +559,7 @@ function viewSignIn(){
     </div>` : '';
   return `<div class="signin">
     <div class="center">${document.querySelector('.brand svg').outerHTML}
-    <h1 style="margin-top:12px">FF League <span style="color:var(--accent)">Hub</span></h1>
+    <h1 style="margin-top:12px">FF-The <span style="color:var(--accent)">Hub</span></h1>
     <p class="sub" style="margin:6px 0 0">All your leagues as one. Read-only: no password, nothing is ever changed on Sleeper.</p></div>
     ${quick}
     <div class="card box">
@@ -1177,7 +1176,8 @@ function ownerCard(){
   if (S.vault) return `<h2>Owner tabs</h2><div class="card" style="max-width:520px"><p class="meta" style="margin-top:0">Unlocked on this device with your owner PIN.</p><button id="vaultlock">Lock them on this device</button></div>`;
   if (S.lock && S.pull?.user_id === OWNER_ID) return `<h2>Owner tabs</h2><div class="card" style="max-width:520px"><p class="meta" style="margin-top:0">Finance and the purple tabs open only with the owner PIN.</p>
     <form id="vaultform" style="display:flex;gap:8px;flex-wrap:wrap"><input id="vaultpin" class="pin" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="12" placeholder="Owner PIN" aria-label="Owner PIN"><button class="primary">Unlock</button></form><p id="vaultmsg" class="inj" role="alert"></p></div>`;
-  if (!S.lock && isOwner() && S.rules) return `<h2>Lock owner tabs to your PIN</h2><div class="card" style="max-width:520px">
+  if (!S.lock && S.pull?.user_id === OWNER_ID && S.rules) return `<h2>Lock owner tabs to your PIN</h2><div class="card" style="max-width:520px">
+    <div class="banner warn" style="margin-bottom:10px">Finance and the purple tabs are closed on every device, yours included, until this lock file is on the site.</div>
     <p class="meta" style="margin-top:0">Makes a file that holds your owner data encrypted with this PIN. Once it is on the site, only this PIN opens Finance and the purple tabs, on any device. Use 6 digits or more, and not a PIN you use anywhere else.</p>
     <form id="lockform" style="display:grid;gap:8px"><label>Owner PIN <input id="lockpin" class="pin" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="12" style="width:100%"></label>
     <label>Same PIN again <input id="lockpin2" class="pin" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="12" style="width:100%"></label>
