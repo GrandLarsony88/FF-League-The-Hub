@@ -19,6 +19,7 @@ button{width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radi
 <li>A personal test project, made by a fan. It isn't connected to, or approved by, Sleeper, Yahoo or the NFL.</li>
 <li>Read-only. It reads public league data, never asks for your password and never changes anything in your leagues.</li>
 <li>Numbers and suggestions can be wrong or late. It's for fun and information, not betting or money advice. Check Sleeper before you make a move.</li>
+<li>For your own leagues and your own fun only. Don't copy, resell or use anything from the hub to make money, and don't pass the invite code on. Sharing an awards card in your league's chat is fine.</li>
 <li>Your settings stay on your phone. The hub doesn't collect anything about you.</li>
 <li>It's a test version, so it can change or close at any time.</li></ul>
 <button id="ok" type="button">I understand</button></div>
@@ -48,8 +49,9 @@ async function open(code, saved){
   }
 }
 document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); const c = document.getElementById('code').value; if (norm(c).length < 6) return msg('Type the whole code.', true); open(c, false); });
-// Everyone taps "I understand" once per phone, people who already have the code included (notice version 1).
-const NK = 'ffhub_notice', NV = '1';
+// Everyone taps "I understand" once per phone, people who already have the code included.
+// Version 2 (17/12/2026): added the own-use, no-money line, so everyone sees the notice once more.
+const NK = 'ffhub_notice', NV = '2';
 let saved = '', agreed = false; try { saved = localStorage.getItem(K) || ''; agreed = localStorage.getItem(NK) === NV; } catch {}
 const start = () => { if (saved) open(saved, true); else document.getElementById('door').hidden = false; };
 if (agreed) start(); else document.getElementById('notice').hidden = false;
