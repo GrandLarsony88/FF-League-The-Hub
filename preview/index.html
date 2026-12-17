@@ -18,6 +18,7 @@ button{width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radi
 <form id="f"><input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Invite code">
 <button id="go">Open the hub</button></form><p id="msg" role="status"></p></div>
 <script>
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__ffInstall = e; });
 const K = 'ffhub_invite', norm = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 const msg = (t, warn) => { const m = document.getElementById('msg'); m.textContent = t; m.className = warn ? 'warn' : ''; };
