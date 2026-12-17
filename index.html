@@ -20,7 +20,7 @@ button{width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radi
 <li>Read-only. It reads public league data, never asks for your password and never changes anything in your leagues.</li>
 <li>Numbers and suggestions can be wrong or late. It's for fun and information, not betting or money advice. Check Sleeper before you make a move.</li>
 <li>For your own leagues and your own fun only. Don't copy, resell or use anything from the hub to make money, and don't pass the invite code on. Sharing an awards card in your league's chat is fine.</li>
-<li>Your settings stay on your phone. The hub doesn't collect anything about you. It only keeps a plain count of how often it's opened, with no names.</li>
+<li>Your settings stay on your phone. The hub doesn't collect anything about you.</li>
 <li>It's a test version, so it can change or close at any time.</li></ul>
 <button id="ok" type="button">I understand</button></div>
 <div id="door" hidden><p>Invite only for now. Type the invite code you were sent. This phone remembers it.</p>
@@ -51,9 +51,10 @@ async function open(code, saved){
 document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); const c = document.getElementById('code').value; if (norm(c).length < 6) return msg('Type the whole code.', true); open(c, false); });
 // Everyone taps "I understand" once per phone, people who already have the code included.
 // Version 2 (17/12/2026): added the own-use, no-money line, so everyone sees the notice once more.
-// Version 3 (17/12/2026): says the hub keeps a plain open count, no names.
-const NK = 'ffhub_notice', NV = '3';
-let saved = '', agreed = false; try { saved = localStorage.getItem(K) || ''; agreed = localStorage.getItem(NK) === NV; } catch {}
+// Version 3 (17/12/2026) added a plain-count line; Trevor took it back out the same day (the count has no names, so the promise still holds).
+// Back to the version 2 wording; phones that agreed to version 3 count as agreed, so nobody sees the notice an extra time.
+const NK = 'ffhub_notice', NV = '2', NOK = ['2', '3'];
+let saved = '', agreed = false; try { saved = localStorage.getItem(K) || ''; agreed = NOK.includes(localStorage.getItem(NK)); } catch {}
 const start = () => { if (saved) open(saved, true); else document.getElementById('door').hidden = false; };
 if (agreed) start(); else document.getElementById('notice').hidden = false;
 document.getElementById('ok').addEventListener('click', () => { try { localStorage.setItem(NK, NV); } catch {} document.getElementById('notice').hidden = true; start(); });
