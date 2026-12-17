@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FF-The Hub</title><meta name="color-scheme" content="light dark"><meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FF Hub"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--accent:#1f6f5c;--gold:#f5c518;--bg:light-dark(#f5f5f2,#121513);--card:light-dark(#fff,#1c201e);--ink:light-dark(#1b1f1d,#eef1ef);--meta:light-dark(#5d6661,#a3ada8);--warnbg:light-dark(#fff6d6,#3a3214)}
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);display:grid;place-items:center;min-height:100vh;padding:20px}
@@ -16,6 +18,7 @@ button{width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radi
 <form id="f"><input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Invite code">
 <button id="go">Open the hub</button></form><p id="msg" role="status"></p></div>
 <script>
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__ffInstall = e; });
 const K = 'ffhub_invite', norm = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 const msg = (t, warn) => { const m = document.getElementById('msg'); m.textContent = t; m.className = warn ? 'warn' : ''; };
