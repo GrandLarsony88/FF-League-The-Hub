@@ -11,15 +11,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
 .page::after{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,var(--gold),var(--gold) 60%,var(--g2) 60%)}
 .top{display:flex;align-items:center;gap:14px;position:relative}
 .top img{width:58px;height:58px;border-radius:17px;box-shadow:0 0 0 3px rgba(245,197,24,.25),0 6px 18px rgba(0,0,0,.6)}
-.nm{font-weight:900;font-size:36px;line-height:.95;letter-spacing:-1px}.nm span{color:var(--gold)}
-.nm small{display:inline-block;font-size:14px;letter-spacing:.42em;background:var(--gold);color:#14201b;font-weight:900;margin-top:7px;padding:3px 4px 3px 9px;border-radius:6px}
+.nm{display:inline-flex;flex-direction:column;align-items:center;font-weight:900;font-size:36px;line-height:.95;letter-spacing:-1px}.nm span{color:var(--gold)}
+.nm small{display:inline-block;font-size:14px;letter-spacing:.42em;background:var(--gold);color:#14201b;font-weight:900;margin-top:4px;padding:3px 4px 3px 9px;border-radius:6px}
 .free{position:absolute;right:14px;top:16px;transform:rotate(9deg);background:var(--gold);color:var(--ink);font-weight:900;font-size:15px;line-height:1;padding:10px 12px;border-radius:10px;text-align:center;box-shadow:0 4px 0 #b08a00}
 .free b{display:block;font-size:26px}
-.hook{position:relative;margin:10px 0 0;font-weight:900;text-transform:uppercase;font-size:34px;line-height:1;letter-spacing:-.5px}
+.hook{position:relative;margin:14px 0 0;font-weight:900;text-transform:uppercase;font-size:34px;line-height:1;letter-spacing:-.5px}
 .hook em{font-style:normal;color:var(--gold)}
 .sub{position:relative;margin:4px 0 8px;color:#d2d8dc;font-size:14px;font-weight:600;line-height:1.3}
-.grid{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.f{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-left:4px solid var(--gold);border-radius:10px;padding:5px 8px;font-size:11.5px;line-height:1.3;color:#dfe5e8}
+.grid{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.f{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-left:4px solid var(--gold);border-radius:10px;padding:7px 9px;font-size:12.5px;line-height:1.3;color:#dfe5e8}
 .f b{display:flex;align-items:center;gap:5px;font-size:14.5px;color:var(--gold);text-transform:uppercase;letter-spacing:.02em;margin-bottom:2px}
 .f i{font-style:normal;color:#fff;font-weight:700}
 svg.em{width:25px;height:25px;margin:-3px 0;flex:none;color:#5cc9a7;--au:#f5c518}
@@ -27,12 +27,12 @@ svg.em{width:25px;height:25px;margin:-3px 0;flex:none;color:#5cc9a7;--au:#f5c518
 .in>svg{width:88px;height:88px;flex:none}
 .in h3{margin:0 0 2px;font-size:16px;font-weight:900;text-transform:uppercase;color:var(--g)}
 .in ol{margin:0;padding-left:18px;font-size:12.5px;line-height:1.3}.in li{margin:1px 0}
-.code{display:inline-block;background:var(--ink);color:var(--gold);font:800 13px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;padding:3px 6px;border-radius:5px;margin:0}
-.url{display:block;font-size:19px;font-weight:900;letter-spacing:-.3px;line-height:1.15;margin:1px 0 2px;color:var(--g2)}
+.code{display:inline-block;background:var(--ink);color:var(--gold);font:800 10.5px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;padding:3px 6px;border-radius:5px;margin:0}
+.url{display:block;white-space:nowrap;font-size:14.5px;font-weight:900;letter-spacing:-.2px;line-height:1.2;margin:1px 0 2px;color:var(--g2)}
 svg.sh{width:15px;height:18px;vertical-align:-4px;background:#fff;border:1px solid #c9d1d6;border-radius:4px;padding:1px 1px 0}
 .fine{position:relative;margin-top:8px;font-size:9.5px;color:#9aa3a9;line-height:1.35;text-align:center}
 </style></head><body><div class="page">
-<div class="top"><img src="../apple-touch-icon.png" alt="FH logo"><div class="nm">Fantasy <span>Hub</span><br><small>FOOTBALL</small></div></div>
+<div class="top"><img src="../apple-touch-icon.png" alt="FH logo"><div class="nm"><div>Fantasy <span>Hub</span></div><small>FOOTBALL</small></div></div>
 <div class="free">100%<b>FREE</b></div>
 <div class="hook">Every league.<br><em>One hub.</em></div>
 <p class="sub">We pull the info from all your Sleeper leagues into one place. Plan it here, then make your moves in your app.</p>
@@ -46,7 +46,7 @@ svg.sh{width:15px;height:18px;vertical-align:-4px;background:#fff;border:1px sol
 </div>
 <div class="in"><svg role="img" aria-label="Square code that opens the hub" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 35 35" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h35v35H0z"/><path stroke="#1d3a2c" d="M1 1.5h7m1 0h1m3 0h4m4 0h2m1 0h1m2 0h7M1 2.5h1m5 0h1m4 0h4m3 0h3m3 0h1m1 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m2 0h4m1 0h1m1 0h3m2 0h4m1 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m1 0h3m4 0h3m1 0h1m3 0h1m2 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m3 0h2m1 0h1m1 0h1m1 0h1m2 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m1 0h5m2 0h1m2 0h1m1 0h1m1 0h1m1 0h1m1 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 8.5h1m1 0h1m1 0h1m4 0h1m1 0h6M1 9.5h1m3 0h1m1 0h5m1 0h1m2 0h1m1 0h2m2 0h2m1 0h6m2 0h1M3 10.5h1m2 0h1m1 0h1m1 0h2m1 0h1m1 0h5m1 0h1m2 0h1m1 0h1m3 0h4M3 11.5h2m1 0h2m3 0h6m2 0h1m1 0h2m1 0h1m5 0h1m1 0h1M1 12.5h2m1 0h1m1 0h1m5 0h3m1 0h1m5 0h1m2 0h2m5 0h2M1 13.5h2m1 0h2m1 0h1m6 0h1m2 0h1m3 0h2m1 0h1m2 0h1m1 0h2M5 14.5h2m2 0h3m3 0h1m2 0h4m4 0h1m1 0h1m1 0h2M2 15.5h1m1 0h1m2 0h2m2 0h1m1 0h4m2 0h1m1 0h7m1 0h4M3 16.5h2m1 0h1m1 0h4m1 0h1m2 0h3m1 0h3m1 0h4m1 0h1M1 17.5h2m2 0h4m5 0h2m1 0h2m3 0h4m1 0h1m1 0h1m1 0h2M1 18.5h1m3 0h1m2 0h1m1 0h2m1 0h1m1 0h3m1 0h1m2 0h3m1 0h1m3 0h3M1 19.5h1m2 0h1m2 0h2m3 0h1m3 0h3m3 0h1m1 0h3m1 0h1m1 0h1M9 20.5h1m1 0h12m1 0h1m1 0h3m3 0h2M3 21.5h1m1 0h1m1 0h1m3 0h2m3 0h1m2 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h2M1 22.5h1m1 0h1m1 0h2m2 0h1m1 0h1m5 0h1m3 0h1m2 0h2m2 0h1m1 0h3M3 23.5h1m3 0h2m1 0h1m3 0h2m1 0h1m1 0h1m3 0h4m1 0h5M4 24.5h3m1 0h2m3 0h3m2 0h3m1 0h6m2 0h1m1 0h2M1 25.5h5m1 0h2m2 0h2m1 0h3m1 0h1m1 0h4m1 0h5m2 0h2M9 26.5h1m1 0h1m1 0h2m1 0h4m2 0h2m1 0h1m3 0h1m1 0h2M1 27.5h7m1 0h1m2 0h2m2 0h2m1 0h1m1 0h3m1 0h1m1 0h1m1 0h2m1 0h1M1 28.5h1m5 0h1m4 0h1m1 0h1m1 0h1m3 0h4m1 0h1m3 0h1m2 0h1M1 29.5h1m1 0h3m1 0h1m1 0h1m5 0h1m1 0h1m3 0h3m1 0h6m1 0h1M1 30.5h1m1 0h3m1 0h1m4 0h4m2 0h2m3 0h1m3 0h4M1 31.5h1m1 0h3m1 0h1m2 0h1m1 0h1m2 0h2m1 0h1m2 0h1m1 0h2m1 0h4M1 32.5h1m5 0h1m2 0h2m2 0h6m1 0h2m1 0h3M1 33.5h7m1 0h5m1 0h1m1 0h2m1 0h6m1 0h1m3 0h1m1 0h1"/></svg>
 <div><h3>Get in: 2 minutes</h3><ol>
-<li>Scan the code, or open<span class="url">grandlarsony88.github.io<br>/FF-League-The-Hub</span></li>
+<li>Scan the code, or open<span class="url">grandlarsony88.github.io/FF-League-The-Hub</span></li>
 <li>Invite code: <span class="code">9R3N-XJ9K</span></li>
 <li>Type your <b>Sleeper username</b>.</li>
 <li>Tap <svg class="sh" viewBox="0 0 20 24" aria-label="Share button"><path d="M6 9H3.5v12.5h13V9H14" fill="none" stroke="#0a7aff" stroke-width="2" stroke-linejoin="round"/><path d="M10 15V2.5M6 6.3l4-4 4 4" fill="none" stroke="#0a7aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> <b>Share</b>, then <b>Add to Home Screen</b> (Android: ⋮).</li></ol></div></div>
