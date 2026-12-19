@@ -1,6 +1,6 @@
 {
-  "name": "FF-The Hub (preview)",
-  "short_name": "FF Preview",
+  "name": "Fantasy Hub (preview)",
+  "short_name": "Hub Preview",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
