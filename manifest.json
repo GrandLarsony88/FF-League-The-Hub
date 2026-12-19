@@ -1,6 +1,6 @@
 {
-  "name": "FF-The Hub",
-  "short_name": "FF Hub",
+  "name": "Fantasy Hub Football",
+  "short_name": "Fantasy Hub",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
