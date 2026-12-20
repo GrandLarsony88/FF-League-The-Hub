@@ -5,7 +5,7 @@
 :root{--g:#14493d;--g2:#1f6f5c;--mint:#5cc9a7;--gold:#f5c518;--ink:#111;--cream:#fffdf4}
 *{box-sizing:border-box}html,body{margin:0;background:#0e1012}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#fff}
-.page{width:540px;max-width:100vw;aspect-ratio:4/5;margin:0 auto;position:relative;overflow:hidden;
+.page{width:540px;aspect-ratio:4/5;margin:0 auto;position:relative;overflow:hidden;
  background:radial-gradient(120% 75% at 100% 0%,#33393e 0%,#1d2124 50%,#111315 100%);padding:20px 22px 12px;display:flex;flex-direction:column}
 .page::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 14px,transparent 14px 28px);pointer-events:none}
 .page::after{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,var(--gold),var(--gold) 60%,var(--g2) 60%)}
@@ -51,4 +51,6 @@ svg.sh{width:15px;height:18px;vertical-align:-4px;background:#fff;border:1px sol
 <li>Type your <b>Sleeper username</b>.</li>
 <li>Tap <svg class="sh" viewBox="0 0 20 24" aria-label="Share button"><path d="M6 9H3.5v12.5h13V9H14" fill="none" stroke="#0a7aff" stroke-width="2" stroke-linejoin="round"/><path d="M10 15V2.5M6 6.3l4-4 4 4" fill="none" stroke="#0a7aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> <b>Share</b>, then <b>Add to Home Screen</b> (Android: ⋮).</li></ol></div></div>
 <p class="fine">Read-only: it never touches your team. Fan-made, free, and not made by or affiliated with Sleeper. There's a feedback box inside: tell us what you'd change.</p>
-</div></body></html>
+</div>
+<script>(()=>{const p=document.querySelector('.page'),fit=()=>{p.style.zoom=Math.min(1,Math.min(innerWidth,screen.width)/540)};fit();addEventListener('resize',fit)})()</script>
+</body></html>
