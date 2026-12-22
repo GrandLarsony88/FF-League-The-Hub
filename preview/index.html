@@ -17,6 +17,7 @@ button{width:100%;font:inherit;font-weight:800;padding:12px;border:0;border-radi
 /* One opening screen (22/12/2026, Trevor: two loading screens): a saved code opens on the same dark green as the hub's opening kick. */
 body{background:radial-gradient(110% 70% at 50% 10%,#1f3d34,#0a1612 70%)}.card{box-shadow:0 10px 40px rgb(0 0 0 / .35)}
 html.splash body{background:radial-gradient(110% 70% at 50% 10%,#1f3d34,#0a1612 70%)}html.splash .card{display:none}
+html.day{color-scheme:light}html.day body{background:#f6f7f5}html.day .card{background:#fff;color:#0a1210;box-shadow:0 2px 16px rgb(10 18 16 / .08);border:1px solid #dde2de}html.day .peek svg{color:#8a6400}html.day .bname b{color:#1f6f5c}
 input.u{text-transform:none;letter-spacing:0}button.ghost{background:transparent;color:var(--ink);border:1px solid var(--meta);margin-top:10px;font-weight:700}
 .tag{margin:-8px 0 14px;font-weight:600}.nocode{font-size:14px;margin:12px 0 0}
 #notice .short{font-size:16px}#notice details.all{margin-top:12px;color:var(--meta);font-size:14px}#notice details.all summary{cursor:pointer;font-weight:600}#notice details.all ul{color:var(--meta);font-size:14px;margin-top:8px}
@@ -41,6 +42,7 @@ input.u{text-transform:none;letter-spacing:0}button.ghost{background:transparent
 <button id="go">Open the hub</button><button id="sample" type="button" class="ghost">Show me the sample leagues</button></form>
 <p class="nocode">No code? Ask the league mate who sent you the link.</p></div><p id="msg" role="status"></p></div>
 <script>
+try { if (localStorage.getItem('ffhub_theme') === 'light') document.documentElement.classList.add('day'); } catch {}
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__ffInstall = e; });
 const K = 'ffhub_invite', norm = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
