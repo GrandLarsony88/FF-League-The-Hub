@@ -1,4 +1,4 @@
-const C='fhw|preview_owner|1797917981580';
+const C='fhw|preview_owner|1797918254294';
 self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(C.slice(0,C.lastIndexOf('|')+1))&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 const mine=u=>{const s=new URL(self.registration.scope),x=new URL(u);if(x.origin!==s.origin)return /fonts\.(googleapis|gstatic)\.com$/.test(x.hostname);const r=x.pathname.slice(s.pathname.length);return x.pathname.startsWith(s.pathname)&&(!r.includes('/')||r.startsWith('lib/'))};
