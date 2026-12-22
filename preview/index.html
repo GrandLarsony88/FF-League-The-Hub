@@ -17,20 +17,27 @@ button{width:100%;font:inherit;font-weight:800;padding:12px;border:0;border-radi
 /* One opening screen (22/12/2026, Trevor: two loading screens): a saved code opens on the same dark green as the hub's opening kick. */
 body{background:radial-gradient(110% 70% at 50% 10%,#1f3d34,#0a1612 70%)}.card{box-shadow:0 10px 40px rgb(0 0 0 / .35)}
 html.splash body{background:radial-gradient(110% 70% at 50% 10%,#1f3d34,#0a1612 70%)}html.splash .card{display:none}
+input.u{text-transform:none;letter-spacing:0}button.ghost{background:transparent;color:var(--ink);border:1px solid var(--meta);margin-top:10px;font-weight:700}
+.tag{margin:-8px 0 14px;font-weight:600}.nocode{font-size:14px;margin:12px 0 0}
+#notice .short{font-size:16px}#notice details.all{margin-top:12px;color:var(--meta);font-size:14px}#notice details.all summary{cursor:pointer;font-weight:600}#notice details.all ul{color:var(--meta);font-size:14px;margin-top:8px}
 #msg{min-height:1.5em;margin-top:12px;padding:0}#msg.warn{background:var(--warnbg);color:var(--ink);padding:10px 12px;border-radius:10px}
 </style></head><body>
-<div class="card"><div class="logo"><svg aria-hidden="true" viewBox="0 0 100 100"><defs><linearGradient id="dba" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd84a"/><stop offset="1" stop-color="#d9a900"/></linearGradient><linearGradient id="dbb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f6f5c"/><stop offset="1" stop-color="#0f3d32"/></linearGradient><radialGradient id="dbc" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#b0652e"/><stop offset="1" stop-color="#5e2f12"/></radialGradient></defs><rect width="100" height="100" rx="22" fill="url(#dba)"/><path d="M8 30C8 16 16 8 30 8H70C84 8 92 16 92 30V36C70 26 30 26 8 36Z" fill="#fff" fill-opacity=".18"/><g fill="none" stroke-linecap="round"><path d="M16 82V20H44M16 50H38" stroke="#14201b" stroke-width="12"/><path d="M58 16V86M89 16V86M58 64H89" stroke="url(#dbb)" stroke-width="9"/></g><g transform="translate(73.5 37) rotate(-35) scale(.8)"><ellipse rx="11" ry="7" fill="url(#dbc)"/><path d="M-11 0C-7-4 7-4 11 0" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="1.2"/><path d="M-6 0H6M-3-2.6v5.2M0-2.6v5.2M3-2.6v5.2" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></g></svg></div><h1><span class="bname"><span>Fantasy <b>Hub</b></span><small>Football</small></span></h1>
-<div id="notice" hidden><h2>Before you go in</h2><ul>
+<div class="card"><div class="logo"><svg aria-hidden="true" viewBox="0 0 100 100"><defs><linearGradient id="dba" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd84a"/><stop offset="1" stop-color="#d9a900"/></linearGradient><linearGradient id="dbb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f6f5c"/><stop offset="1" stop-color="#0f3d32"/></linearGradient><radialGradient id="dbc" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#b0652e"/><stop offset="1" stop-color="#5e2f12"/></radialGradient></defs><rect width="100" height="100" rx="22" fill="url(#dba)"/><path d="M8 30C8 16 16 8 30 8H70C84 8 92 16 92 30V36C70 26 30 26 8 36Z" fill="#fff" fill-opacity=".18"/><g fill="none" stroke-linecap="round"><path d="M16 82V20H44M16 50H38" stroke="#14201b" stroke-width="12"/><path d="M58 16V86M89 16V86M58 64H89" stroke="url(#dbb)" stroke-width="9"/></g><g transform="translate(73.5 37) rotate(-35) scale(.8)"><ellipse rx="11" ry="7" fill="url(#dbc)"/><path d="M-11 0C-7-4 7-4 11 0" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="1.2"/><path d="M-6 0H6M-3-2.6v5.2M0-2.6v5.2M3-2.6v5.2" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></g></svg></div><h1><span class="bname"><span>Fantasy <b>Hub</b></span><small>Football</small></span></h1><p class="tag">Every league. One hub.</p>
+<div id="notice" hidden><h2>Before you go in</h2>
+<ul class="short"><li>A fan's test project, not connected to Sleeper, Yahoo or the NFL.</li><li>Read-only: no password, nothing in your leagues is ever changed.</li><li>For fun with your own leagues. Keep the invite code to yourself.</li></ul>
+<button id="ok" type="button">I understand</button>
+<details class="all"><summary>Read all</summary><ul>
 <li>A personal test project, made by a fan. It isn't connected to, or approved by, Sleeper, Yahoo or the NFL.</li>
 <li>Read-only. It reads public league data, never asks for your password and never changes anything in your leagues.</li>
 <li>Numbers and suggestions can be wrong or late. It's for fun and information, not betting or money advice. Check Sleeper before you make a move.</li>
 <li>For your own leagues and your own fun only. Don't copy, resell or use anything from the hub to make money, and don't pass the invite code on. Sharing your awards cards in your league's chat is encouraged: post them, brag a little, and let the trash talk fly!</li>
 <li>Your settings and notes stay on your phone. The hub only keeps a count of opens with no names, and any feedback you choose to send. See Privacy in the Equipment Room for everything it keeps.</li>
-<li>It's a test version, so it can change or close at any time.</li></ul>
-<button id="ok" type="button">I understand</button></div>
-<div id="door" hidden><p>Invite only for now. Type the invite code you were sent. This phone remembers it.</p>
-<form id="f"><input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Invite code">
-<button id="go">Open the hub</button></form></div><p id="msg" role="status"></p></div>
+<li>It's a test version, so it can change or close at any time.</li></ul></details></div>
+<div id="door" hidden><p>Invite only for now. Type the invite code you were sent and your Sleeper username. This phone remembers both.</p>
+<form id="f"><input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Invite code" aria-label="Invite code">
+<input id="user" class="u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Sleeper username" aria-label="Sleeper username">
+<button id="go">Open the hub</button><button id="sample" type="button" class="ghost">Show me the sample leagues</button></form>
+<p class="nocode">No code? Ask the league mate who sent you the link.</p></div><p id="msg" role="status"></p></div>
 <script>
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__ffInstall = e; });
 const K = 'ffhub_invite', norm = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -52,7 +59,7 @@ async function readCode(){ let raw = ''; try { raw = localStorage.getItem(KS) ||
   try { const [, iv, ct] = raw.split('.'); return new TextDecoder().decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv:unb64(iv) }, await sealKey(), unb64(ct))); } catch { return ''; } }
 const msg = (t, warn) => { const m = document.getElementById('msg'); m.textContent = t; m.className = warn ? 'warn' : ''; };
 let box;
-async function open(code, saved){
+async function open(code, saved, who){
   const btn = document.getElementById('go'); btn.disabled = true; msg('Opening…'); if (saved) document.documentElement.classList.add('splash');
   try {
     const Z = typeof DecompressionStream === 'function', get = f => fetch(f, { cache:'no-store' }).then(r => { if (!r.ok) throw new Error('fetch'); return r.json(); });
@@ -62,6 +69,7 @@ async function open(code, saved){
     const raw = await crypto.subtle.decrypt({ name:'AES-GCM', iv:unb64(box.iv) }, key, unb64(box.data));
     const html = box.z === 'gzip' ? await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(raw);
     await saveCode(norm(code));
+    if (who) try { localStorage.setItem('ffhub_username', who); } catch {}
     document.open(); document.write(html); document.close();
   } catch (e) {
     btn.disabled = false; document.documentElement.classList.remove('splash'); document.getElementById('door').hidden = false;
@@ -70,7 +78,9 @@ async function open(code, saved){
     msg(saved ? 'The invite code has changed. Ask Trevor for the new one.' : 'That code does not open the hub.', true);
   }
 }
-document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); const c = document.getElementById('code').value; if (norm(c).length < 6) return msg('Type the whole code.', true); open(c, false); });
+const go = who => { const c = document.getElementById('code').value; if (norm(c).length < 6) return msg('Type the whole invite code.', true); open(c, false, who); };
+document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); go(document.getElementById('user').value.trim().replace(/^@/, '')); });
+document.getElementById('sample').addEventListener('click', () => go('~demo'));
 // Everyone taps "I understand" once per phone, people who already have the code included.
 // Version 2 (17/12/2026): added the own-use, no-money line, so everyone sees the notice once more.
 // Version 3 (17/12/2026) added a plain-count line; Trevor took it back out the same day (the count has no names, so the promise still holds).
