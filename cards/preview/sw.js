@@ -1,6 +1,6 @@
 // FH Collector: keeps the app on the phone so it opens with no signal. Only touches its own folder and its own saved copies.
 // The page and hub.enc come fresh when there's signal (4 seconds, then the saved copy). Reader and font files are saved once per version.
-const HOME = new URL('./', self.location).href, TAG = 'cardhub-' + (HOME.includes('/preview/') ? 'preview' : 'live') + '-', PAGE = TAG + 'page', FILES = TAG + '0e7e7f9d3a';
+const HOME = new URL('./', self.location).href, TAG = 'cardhub-' + (HOME.includes('/preview/') ? 'preview' : 'live') + '-', PAGE = TAG + 'page3', FILES = TAG + '0e7e7f9d3a';
 const SHELL = ['./', 'hub.enc', 'manifest.json', 'icon-192.png'], FONTS = ['fonts/barlow-condensed-800.woff2', 'fonts/inter.woff2'];
 self.addEventListener('install', e => e.waitUntil((async () => { await (await caches.open(PAGE)).addAll(SHELL.map(u => new Request(u, { cache:'reload' }))); await (await caches.open(FILES)).addAll(FONTS); await self.skipWaiting(); })()));
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith(TAG) && k !== PAGE && k !== FILES) await caches.delete(k); await self.clients.claim(); })()));
