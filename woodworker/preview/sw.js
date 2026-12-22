@@ -1,4 +1,4 @@
-const C='fhw|woodworker_preview|1797952723510';
+const C='fhw|woodworker_preview|1797953698883';
 const FILES=["./","hub.enc","manifest.json","lib/three-188.min.js","lib/fonts/barlow-condensed-latin-600-normal.woff2","lib/fonts/barlow-condensed-latin-700-normal.woff2","lib/fonts/barlow-condensed-latin-800-normal.woff2","lib/fonts/inter-latin-400-normal.woff2","lib/fonts/inter-latin-500-normal.woff2","lib/fonts/inter-latin-600-normal.woff2","lib/fonts/inter-latin-700-normal.woff2","apple-touch-icon.png","icon-192.png","icon-512.png","icon-maskable-512.png"];
 // on install, keep a copy of every file the app needs, so the next open works with no signal
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(FILES.map(f=>{const u=new URL(f,self.registration.scope).href;return fetch(u,{cache:'no-store'}).then(r=>{if(r.ok)return c.put(u,r)}).catch(()=>{})}))))});
