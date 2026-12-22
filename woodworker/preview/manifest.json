@@ -1,11 +1,11 @@
 {
-  "name": "Woodworker Hub (preview)",
-  "short_name": "WW Preview",
+  "name": "FH Woodworker (preview)",
+  "short_name": "FH Preview",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#2a1c13",
-  "theme_color": "#2a1c13",
+  "background_color": "#3e2614",
+  "theme_color": "#3e2614",
   "icons": [
     {
       "src": "icon-192.png",
