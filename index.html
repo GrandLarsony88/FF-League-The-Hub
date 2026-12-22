@@ -22,7 +22,7 @@ button{width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radi
 <li>Read-only. It reads public league data, never asks for your password and never changes anything in your leagues.</li>
 <li>Numbers and suggestions can be wrong or late. It's for fun and information, not betting or money advice. Check Sleeper before you make a move.</li>
 <li>For your own leagues and your own fun only. Don't copy, resell or use anything from the hub to make money, and don't pass the invite code on. Sharing an awards card in your league's chat is fine.</li>
-<li>Your settings stay on your phone. The hub doesn't collect anything about you.</li>
+<li>Your settings and notes stay on your phone. The hub only keeps a count of opens with no names, and any feedback you choose to send. See Privacy in the Equipment Room for everything it keeps.</li>
 <li>It's a test version, so it can change or close at any time.</li></ul>
 <button id="ok" type="button">I understand</button></div>
 <div id="door" hidden><p>Invite only for now. Type the invite code you were sent. This phone remembers it.</p>
@@ -52,10 +52,12 @@ let box;
 async function open(code, saved){
   const btn = document.getElementById('go'); btn.disabled = true; msg('Opening…');
   try {
-    box = box || await fetch('hub.enc', { cache:'no-store' }).then(r => { if (!r.ok) throw new Error('fetch'); return r.json(); });
+    const Z = typeof DecompressionStream === 'function', get = f => fetch(f, { cache:'no-store' }).then(r => { if (!r.ok) throw new Error('fetch'); return r.json(); });
+    box = box || await (Z ? get('hubz.enc').catch(() => get('hub.enc')) : get('hub.enc'));
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(code)), 'PBKDF2', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey({ name:'PBKDF2', salt:unb64(box.salt), iterations:box.iter, hash:'SHA-256' }, base, { name:'AES-GCM', length:256 }, false, ['decrypt']);
-    const html = new TextDecoder().decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv:unb64(box.iv) }, key, unb64(box.data)));
+    const raw = await crypto.subtle.decrypt({ name:'AES-GCM', iv:unb64(box.iv) }, key, unb64(box.data));
+    const html = box.z === 'gzip' ? await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(raw);
     await saveCode(norm(code));
     document.open(); document.write(html); document.close();
   } catch (e) {
@@ -70,7 +72,8 @@ document.getElementById('f').addEventListener('submit', e => { e.preventDefault(
 // Version 2 (17/12/2026): added the own-use, no-money line, so everyone sees the notice once more.
 // Version 3 (17/12/2026) added a plain-count line; Trevor took it back out the same day (the count has no names, so the promise still holds).
 // Back to the version 2 wording; phones that agreed to version 3 count as agreed, so nobody sees the notice an extra time.
-const NK = 'ffhub_notice', NV = '2', NOK = ['2', '3'];
+// Notice version 4 (22/12/2026): the privacy line changed, so everyone sees the notice once more.
+const NK = 'ffhub_notice', NV = '4', NOK = ['4'];
 let agreed = false; try { agreed = NOK.includes(localStorage.getItem(NK)); } catch {}
 const start = async () => { const saved = await readCode(); if (saved) open(saved, true); else document.getElementById('door').hidden = false; };
 if (agreed) start(); else document.getElementById('notice').hidden = false;
