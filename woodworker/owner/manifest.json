@@ -1,11 +1,11 @@
 {
-  "name": "Woodworker Hub (owner)",
-  "short_name": "WW Owner",
+  "name": "FH Woodworker (owner)",
+  "short_name": "FH Owner",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#2a1c13",
-  "theme_color": "#2a1c13",
+  "background_color": "#3e2614",
+  "theme_color": "#3e2614",
   "icons": [
     {
       "src": "icon-192.png",
