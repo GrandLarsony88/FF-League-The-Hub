@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'self'">
+<title>FH Collector</title><meta name="color-scheme" content="light dark"><meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FH Collector"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+:root{--bg:light-dark(#f7f1e3,#0c1322);--card:light-dark(#fffaf0,#152038);--ink:light-dark(#17213a,#eef1f7);--meta:light-dark(#5b6478,#a3aec4);--warnbg:light-dark(#fbe9c6,#3a2d14)}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);display:grid;place-items:center;min-height:100vh;padding:20px}
+.card{background:var(--card);border-radius:16px;padding:28px 24px;max-width:380px;width:100%;box-shadow:0 2px 12px rgb(0 0 0 / .08)}
+.logo{display:inline-flex}.logo svg{width:76px;height:76px}.home{background:var(--warnbg);color:var(--ink);padding:10px 12px;border-radius:10px;font-size:15px}
+@font-face{font-family:"Barlow Condensed";font-weight:800;src:url(fonts/barlow-condensed-800.woff2) format("woff2")}h1{margin:12px 0 14px;font:800 34px/1 "Barlow Condensed",system-ui,sans-serif}
+p{color:var(--meta);margin:0 0 16px}
+input{width:100%;font:inherit;font-size:20px;letter-spacing:.15em;text-transform:uppercase;padding:12px;border:1px solid var(--meta);border-radius:10px;background:transparent;color:inherit;margin-bottom:12px}
+button{width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;min-height:52px;background:linear-gradient(180deg,#ffe066 0%,#f5c518 48%,#d9a900 100%);color:#14201b}button:disabled{opacity:.6}
+#notice ul{margin:0 0 14px;padding-left:18px;color:var(--ink);font-size:15px}#notice li{margin:0 0 8px}#notice h2{font-size:17px;margin:4px 0 8px}[hidden]{display:none!important}
+#msg{min-height:1.5em;margin-top:12px;padding:0}#msg.warn{background:var(--warnbg);color:var(--ink);padding:10px 12px;border-radius:10px}
+</style></head><body>
+<div class="card"><div class="logo"><svg aria-hidden="true" viewBox="0 0 100 100"><defs><linearGradient id="da" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2c4677"/><stop offset="1" stop-color="#121e38"/></linearGradient><linearGradient id="dw" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5f84bf"/><stop offset="1" stop-color="#2c4677"/></linearGradient><linearGradient id="df" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe066"/><stop offset="1" stop-color="#d9a900"/></linearGradient></defs>
+<g class="bgd"><rect width="100" height="100" rx="22" fill="url(#da)"/><path d="M8 30C8 16 16 8 30 8H70C84 8 92 16 92 30V36C70 26 30 26 8 36Z" fill="#fff" fill-opacity=".17"/></g>
+<rect x="18" y="16" width="64" height="70" rx="7" fill="#0c1530" stroke="#d9a900" stroke-width="1.6"/><g class="rg" fill="none" stroke="#f5c518" stroke-width="3.5"><circle cx="27" cy="33" r="4.5"/><circle cx="27" cy="51" r="4.5"/><circle cx="27" cy="69" r="4.5"/></g>
+<g class="cd"><rect x="40" y="23" width="35" height="56" rx="4" fill="#f7f1e3" stroke="url(#df)" stroke-width="2.5"/><rect x="45" y="29" width="25" height="30" rx="2" fill="url(#dw)"/><circle cx="57.5" cy="40" r="5" fill="#17213a" fill-opacity=".55"/><path d="M49 59C50 51 65 51 66 59Z" fill="#17213a" fill-opacity=".55"/><rect x="45" y="65" width="18" height="4" rx="1" fill="#17213a"/><path d="M68 66l1.300 2.600 2.900.4-2.100 2 .5 2.900-2.600-1.400-2.600 1.400.5-2.900-2.100-2 2.900-.4z" fill="#d9a900"/></g></svg></div><h1>FH Collector</h1>
+<p id="home" class="home" hidden><b>On iPhone, add this to your Home Screen first.</b> Tap Share, then Add to Home Screen, and open it from the icon. Cards don't move between Safari and the icon.</p>
+<div id="notice" hidden><h2>Before you go in</h2><ul>
+<li>A personal fan project. Not connected to, or approved by, any league, team, players' association, game maker or card company.</li>
+<li>Your cards and pictures stay on your phone. Nothing is sent out, so save a backup now and then.</li>
+<li>It can read a card wrong, so check before you file. There are no market prices, only values you type.</li>
+<li>A test version for your own use. It can change or close, and please don't pass the code on.</li></ul>
+<button id="ok" type="button">I understand</button></div>
+<div id="door" hidden><p>Invite only for now. Type the invite code you were sent. This phone remembers it.</p>
+<form id="f"><input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Invite code">
+<button id="go">Open FH Collector</button></form></div><p id="msg" role="status"></p></div>
+<script>
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__ffInstall = e; });
+const K = 'cardhub_invite', norm = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+// The saved invite code is sealed with a key this browser keeps for this site and can't copy out (21/12/2026, security check).
+const b64 = u => btoa(String.fromCharCode(...u));
+let SK; const sealKey = () => SK || (SK = new Promise((res, rej) => { const r = indexedDB.open('cardhub_k', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onerror = () => rej(r.error);
+  r.onsuccess = () => { const db = r.result, g = db.transaction('k').objectStore('k').get('dev'); g.onerror = () => rej(g.error);
+    g.onsuccess = async () => { if (g.result) return res(g.result);
+      try { const k = await crypto.subtle.generateKey({ name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
+        const t = db.transaction('k', 'readwrite'); t.objectStore('k').put(k, 'dev'); t.oncomplete = () => res(k); t.onerror = () => rej(t.error); } catch (e) { rej(e); } }; }; }));
+async function saveCode(c){ try { const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name:'AES-GCM', iv }, await sealKey(), new TextEncoder().encode(c)));
+  localStorage.setItem(KS, 'S1.' + b64(iv) + '.' + b64(ct)); if (!PV) localStorage.removeItem(K); } catch {} }
+// The preview door shares this phone's storage with the live one, so it leaves the live door's plain copy alone.
+const KS = 'cardhub_s_invite', PV = location.pathname.includes('/preview/');
+async function readCode(){ let raw = ''; try { raw = localStorage.getItem(KS) || localStorage.getItem(K) || ''; } catch {}
+  if (!raw.startsWith('S1.')) return raw; // an old unlocked copy: used once, then sealed when the hub opens
+  try { const [, iv, ct] = raw.split('.'); return new TextDecoder().decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv:unb64(iv) }, await sealKey(), unb64(ct))); } catch { return ''; } }
+const msg = (t, warn) => { const m = document.getElementById('msg'); m.textContent = t; m.className = warn ? 'warn' : ''; };
+let box;
+async function open(code, saved){
+  const btn = document.getElementById('go'); btn.disabled = true; msg('Opening…');
+  try {
+    box = box || await fetch('hub.enc', { cache:'no-store' }).then(r => { if (!r.ok) throw new Error('fetch'); return r.json(); });
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(code)), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name:'PBKDF2', salt:unb64(box.salt), iterations:box.iter, hash:'SHA-256' }, base, { name:'AES-GCM', length:256 }, false, ['decrypt']);
+    const html = new TextDecoder().decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv:unb64(box.iv) }, key, unb64(box.data)));
+    await saveCode(norm(code));
+    document.open(); document.write(html); document.close();
+  } catch (e) {
+    btn.disabled = false; document.getElementById('door').hidden = false;
+    if (e && e.message === 'fetch') return msg('FH Collector could not be loaded. Check your connection and try again.', true);
+    try { localStorage.removeItem(KS); if (!PV) localStorage.removeItem(K); } catch {}
+    msg(saved ? 'The invite code has changed. Ask Trevor for the new one.' : 'That code does not open FH Collector.', true);
+  }
+}
+document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); const c = document.getElementById('code').value; if (norm(c).length < 6) return msg('Type the whole code.', true); open(c, false); });
+// Everyone taps "I understand" once per phone, people who already have the code included.
+const NK = 'cardhub_notice', NV = '1', NOK = ['1'];
+let agreed = false; try { agreed = NOK.includes(localStorage.getItem(NK)); } catch {}
+if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) document.getElementById('home').hidden = false;
+const start = async () => { const saved = await readCode(); if (saved) open(saved, true); else document.getElementById('door').hidden = false; };
+if (agreed) start(); else document.getElementById('notice').hidden = false;
+document.getElementById('ok').addEventListener('click', () => { try { localStorage.setItem(NK, NV); } catch {} document.getElementById('notice').hidden = true; start(); });
+</script></body></html>
