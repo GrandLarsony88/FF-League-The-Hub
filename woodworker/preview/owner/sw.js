@@ -1,0 +1,11 @@
+const C='fhw|preview_owner|1797917981580';
+self.addEventListener('install',e=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(C.slice(0,C.lastIndexOf('|')+1))&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+const mine=u=>{const s=new URL(self.registration.scope),x=new URL(u);if(x.origin!==s.origin)return /fonts\.(googleapis|gstatic)\.com$/.test(x.hostname);const r=x.pathname.slice(s.pathname.length);return x.pathname.startsWith(s.pathname)&&(!r.includes('/')||r.startsWith('lib/'))};
+self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET'||!mine(q.url))return;
+ const key=q.url.split('#')[0].split('?')[0];
+ e.respondWith((async()=>{const c=await caches.open(C);
+  const net=fetch(q.url,{cache:'no-store',mode:q.mode==='navigate'?'same-origin':q.mode==='no-cors'?'no-cors':'cors',credentials:'same-origin'}).then(r=>{if(r.ok||r.type==='opaque')c.put(key,r.clone());return r});
+  const old=await c.match(key);
+  if(!old)return net;
+  return Promise.race([net,new Promise(res=>setTimeout(()=>res(old),4000))]).catch(()=>old)})())});

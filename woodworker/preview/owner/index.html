@@ -20,12 +20,13 @@ button{width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radi
 <li>Check every measurement on your own material before you cut. Wood sizes vary.</li>
 <li>Work safely: eye and hearing protection, and follow your tool makers' instructions.</li>
 <li>For your own use. Don't pass the invite code on.</li>
-<li>Your settings stay on your phone. We collect nothing; like any website, the font and 3D-library services can see your internet address.</li></ul>
+<li>Your settings stay on your phone. We collect nothing; like any website, the font service can see your internet address.</li></ul>
 <button id="ok" type="button">I understand</button></div>
 <div id="door" hidden><p>Invite only for now. Type the invite code you were sent. This phone remembers it.</p>
 <form id="f"><input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Invite code">
 <button id="go">Open FH Woodworker</button></form></div><p id="msg" role="status"></p></div>
 <script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__ffInstall = e; });
 const K = 'whhub_owner_invite', norm = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
