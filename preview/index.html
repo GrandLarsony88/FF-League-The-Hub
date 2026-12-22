@@ -14,6 +14,8 @@
 input{width:100%;font:inherit;font-size:20px;letter-spacing:.15em;text-transform:uppercase;padding:12px;border:1px solid var(--meta);border-radius:10px;background:transparent;color:inherit;margin-bottom:12px}
 button{width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;background:var(--accent);color:#fff}button:disabled{opacity:.6}
 #notice ul{margin:0 0 14px;padding-left:18px;color:var(--ink);font-size:15px}#notice li{margin:0 0 8px}#notice h2{font-size:17px;margin:4px 0 8px}[hidden]{display:none!important}
+/* One opening screen (22/12/2026, Trevor: two loading screens): a saved code opens on the same dark green as the hub's opening kick. */
+html.splash body{background:radial-gradient(110% 70% at 50% 10%,#1f3d34,#0a1612 70%)}html.splash .card{display:none}
 #msg{min-height:1.5em;margin-top:12px;padding:0}#msg.warn{background:var(--warnbg);color:var(--ink);padding:10px 12px;border-radius:10px}
 </style></head><body>
 <div class="card"><div class="logo"><svg aria-hidden="true" viewBox="-70 -70 140 140"><rect x="-70" y="-70" width="140" height="140" rx="30" fill="#f5c518"/><g transform="translate(-4.2 0) scale(0.7)"><path d="M-38 44V-44H8M-38 0H0" fill="none" stroke="#14201b" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 44V-44M18 0H50M50 -44V44" fill="none" stroke="#1f6f5c" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(47.3 47.3) scale(0.85)"><ellipse cx="0" cy="0" rx="17" ry="10" fill="#8b4a22" transform="rotate(-35)"/><path d="M-6 4L6 -4M-5 -1l3 3M-1 -4l3 3M3 -6l2 2" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g></svg></div><h1><span class="bname"><span>Fantasy <b>Hub</b></span><small>Football</small></span></h1>
@@ -50,7 +52,7 @@ async function readCode(){ let raw = ''; try { raw = localStorage.getItem(KS) ||
 const msg = (t, warn) => { const m = document.getElementById('msg'); m.textContent = t; m.className = warn ? 'warn' : ''; };
 let box;
 async function open(code, saved){
-  const btn = document.getElementById('go'); btn.disabled = true; msg('Opening…');
+  const btn = document.getElementById('go'); btn.disabled = true; msg('Opening…'); if (saved) document.documentElement.classList.add('splash');
   try {
     const Z = typeof DecompressionStream === 'function', get = f => fetch(f, { cache:'no-store' }).then(r => { if (!r.ok) throw new Error('fetch'); return r.json(); });
     box = box || await (Z ? get('hubz.enc').catch(() => get('hub.enc')) : get('hub.enc'));
@@ -61,7 +63,7 @@ async function open(code, saved){
     await saveCode(norm(code));
     document.open(); document.write(html); document.close();
   } catch (e) {
-    btn.disabled = false; document.getElementById('door').hidden = false;
+    btn.disabled = false; document.documentElement.classList.remove('splash'); document.getElementById('door').hidden = false;
     if (e && e.message === 'fetch') return msg('The hub could not be loaded. Check your connection and try again.', true);
     try { localStorage.removeItem(KS); if (!PV) localStorage.removeItem(K); } catch {}
     msg(saved ? 'The invite code has changed. Ask Trevor for the new one.' : 'That code does not open the hub.', true);
