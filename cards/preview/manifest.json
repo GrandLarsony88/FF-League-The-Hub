@@ -1,11 +1,11 @@
 {
-  "name": "Card Hub (preview)",
-  "short_name": "Card Preview",
+  "name": "FH Collector (preview)",
+  "short_name": "FHC Preview",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f6f3",
-  "theme_color": "#d9a900",
+  "background_color": "#f7f1e3",
+  "theme_color": "#14223f",
   "icons": [
     {
       "src": "icon-192.png",
