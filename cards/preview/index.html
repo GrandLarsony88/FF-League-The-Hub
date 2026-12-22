@@ -8,20 +8,19 @@
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);display:grid;place-items:center;min-height:100vh;padding:20px}
 .card{background:var(--card);border-radius:16px;padding:28px 24px;max-width:380px;width:100%;box-shadow:0 2px 12px rgb(0 0 0 / .08)}
 .logo{display:inline-flex}.logo svg{width:76px;height:76px}
-.logo b{color:var(--accent)}h1{margin:12px 0 14px;font-size:26px}h1 b{color:light-dark(#1f6f5c,#4cc3a1)}
-/* HOCKEY tag: same as the app header. */
-.bname{display:inline-flex;flex-direction:column;line-height:1.05}.bname small{align-self:flex-start;text-align:center;font-size:.47em;letter-spacing:.22em;text-transform:uppercase;font-weight:900;background:var(--gold);color:#14201b;border-radius:4px;padding:1px 1px 1px calc(.22em + 1px);margin-top:4px;line-height:1.2}p{color:var(--meta);margin:0 0 16px}
+.logo b{color:var(--accent)}@font-face{font-family:"Barlow Condensed";font-weight:800;src:url(fonts/barlow-condensed-800.woff2) format("woff2")}h1{margin:12px 0 14px;font:800 34px/1 "Barlow Condensed",system-ui,sans-serif}h1 b{color:light-dark(#1f6f5c,#4cc3a1)}
+p{color:var(--meta);margin:0 0 16px}
 input{width:100%;font:inherit;font-size:20px;letter-spacing:.15em;text-transform:uppercase;padding:12px;border:1px solid var(--meta);border-radius:10px;background:transparent;color:inherit;margin-bottom:12px}
 button{width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;min-height:52px;background:linear-gradient(180deg,#ffe066 0%,#f5c518 48%,#d9a900 100%);color:#14201b}button:disabled{opacity:.6}
 #notice ul{margin:0 0 14px;padding-left:18px;color:var(--ink);font-size:15px}#notice li{margin:0 0 8px}#notice h2{font-size:17px;margin:4px 0 8px}[hidden]{display:none!important}
 #msg{min-height:1.5em;margin-top:12px;padding:0}#msg.warn{background:var(--warnbg);color:var(--ink);padding:10px 12px;border-radius:10px}
 </style></head><body>
-<div class="card"><div class="logo"><svg aria-hidden="true" viewBox="0 0 100 100"><defs><linearGradient id="da" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd84a"/><stop offset="1" stop-color="#d9a900"/></linearGradient><linearGradient id="db" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1f6f5c"/><stop offset="1" stop-color="#0f3d32"/></linearGradient></defs>
-<g class="bgd"><rect width="100" height="100" rx="22" fill="url(#da)"/><path d="M8 30C8 16 16 8 30 8H70C84 8 92 16 92 30V36C70 26 30 26 8 36Z" fill="#fff" fill-opacity="0.18"/></g>
-<g transform="rotate(-7 29 51)"><g class="cd"><rect x="9" y="22" width="40" height="58" rx="5" fill="#fffdf3" stroke="#14201b" stroke-width="2.500"/><rect x="14" y="27" width="30" height="36" rx="2" fill="#1f6f5c"/><path d="M29 32.500l3.600 7.700 8.400 1-6.200 5.800 1.600 8.300-7.400-4.100-7.400 4.100 1.600-8.300-6.200-5.800 8.400-1z" fill="#ffd84a"/><path d="M17 71H41" stroke="#14201b" stroke-width="4.500" stroke-linecap="round"/></g></g>
-<path d="M58 16V86M89 16V86M58 58H89" fill="none" stroke="url(#db)" stroke-width="9" stroke-linecap="round"/><g class="pk"><path d="M64.5 34v6c0 2.8 4 4.8 9 4.8s9-2 9-4.8v-6z" fill="#0b0f0d"/><ellipse cx="73.5" cy="34" rx="9" ry="4.4" fill="#2b3531"/></g></svg></div><h1><span class="bname"><span>Card <b>Hub</b></span><small>Hockey</small></span></h1>
+<div class="card"><div class="logo"><svg aria-hidden="true" viewBox="0 0 100 100"><defs><linearGradient id="da" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe066"/><stop offset=".48" stop-color="#f5c518"/><stop offset="1" stop-color="#d9a900"/></linearGradient><linearGradient id="db" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1f6f5c"/><stop offset="1" stop-color="#0f3d32"/></linearGradient></defs>
+<g class="bgd"><rect width="100" height="100" rx="22" fill="url(#da)"/><path d="M8 30C8 16 16 8 30 8H70C84 8 92 16 92 30V36C70 26 30 26 8 36Z" fill="#fff" fill-opacity=".18"/></g>
+<rect x="18" y="16" width="64" height="70" rx="7" fill="#14201b"/><g class="rg" fill="none" stroke="#f5c518" stroke-width="3.5"><circle cx="27" cy="33" r="4.5"/><circle cx="27" cy="51" r="4.5"/><circle cx="27" cy="69" r="4.5"/></g>
+<g class="cd"><rect x="40" y="23" width="35" height="56" rx="4" fill="url(#db)" stroke="#ffe066" stroke-width="2.5"/><rect x="45" y="29" width="25" height="30" rx="2" fill="#eef3f0"/><rect x="45" y="65" width="18" height="4" rx="2" fill="#eef3f0" fill-opacity=".7"/></g></svg></div><h1>Card Hub</h1>
 <div id="notice" hidden><h2>Before you go in</h2><ul>
-<li>A personal test project, made by a fan. It isn't connected to, or approved by, the NHL, its teams, the NHLPA or any card company.</li>
+<li>A personal test project, made by a fan. It isn't connected to, or approved by, any league, team, players' association, game maker or card company.</li>
 <li>It reads your card's words on your phone and can get them wrong. Check them before you save.</li>
 <li>It has no market prices. The values are the ones you type.</li>
 <li>Your cards and pictures stay on your phone. Nothing is sent out, so make a backup now and then.</li>
