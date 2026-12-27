@@ -1,6 +1,6 @@
 {
- "name": "Book Preview",
- "short_name": "Book Preview",
+ "name": "Brooke Test",
+ "short_name": "Brooke Test",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
