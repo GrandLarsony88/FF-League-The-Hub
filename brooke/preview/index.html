@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Book Preview</title><meta name="robots" content="noindex"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Book Preview">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px;background:linear-gradient(#ff9f9a,#ffdcc4);color:#43102a;font:18px/1.45 ui-rounded,system-ui,sans-serif}
+.card{background:#fffaf6;border-radius:28px;padding:28px 24px;width:100%;max-width:380px;text-align:center;box-shadow:0 10px 0 #8f123026}
+img{width:96px;height:96px;border-radius:24px}h1{margin:12px 0 4px;font-size:30px;color:#8f1230}p{margin:0 0 16px}
+input{width:100%;font:inherit;font-size:24px;letter-spacing:.12em;text-align:center;text-transform:uppercase;padding:12px;border:3px solid #b98a99;border-radius:16px;background:#fff;color:inherit;margin-bottom:14px}
+button{width:100%;min-height:58px;border:0;border-radius:99px;background:linear-gradient(#e8304a,#bd1530);color:#fff;font:inherit;font-weight:800;font-size:20px;box-shadow:0 5px 0 #8f1230}button:disabled{opacity:.6}
+#msg{min-height:1.5em;margin:14px 0 0}.warn{color:#a3142f;font-weight:700}[hidden]{display:none}.pv{display:inline-block;background:#ffd400;color:#2a1a0e;font-weight:700;font-size:14px;padding:2px 12px;border-radius:9px;margin-bottom:12px}</style></head><body>
+<div class="card"><div class="pv">PREVIEW</div><br><img src="icon-192.png" alt=""><h1>Storybook</h1>
+<form id="f" hidden><p>Grown-ups: type the code you were sent. You only need to do it once on this device.</p><input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Book code"><button id="go">Open the book</button></form><p id="msg" role="status"></p></div>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const K='storybook_code',$=i=>document.getElementById(i),norm=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,''),un=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const msg=(t,w)=>{$('msg').textContent=t;$('msg').className=w?'warn':''};let box;
+async function unlock(code,saved){$('go').disabled=true;msg('Opening the book…');
+ try{box=box||await fetch('book.enc',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()})}catch{$('go').disabled=false;$('f').hidden=false;return msg('The book could not load. Check the internet and try again.',1)}
+ try{const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(norm(code)),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:un(box.salt),iterations:box.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  const html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(box.iv)},key,un(box.data)));
+  try{localStorage.setItem(K,norm(code))}catch{}
+  document.open();document.write(html);document.close()
+ }catch{$('go').disabled=false;$('f').hidden=false;try{localStorage.removeItem(K)}catch{}msg(saved?'The code has changed. Ask for the new one.':'That code does not open the book. Check it and try again.',1)}}
+$('f').addEventListener('submit',e=>{e.preventDefault();const c=$('code').value;norm(c).length<8?msg('Type the whole code.',1):unlock(c)});
+let s='';try{s=localStorage.getItem(K)||''}catch{}s?unlock(s,1):$('f').hidden=false;
+</script></body></html>
