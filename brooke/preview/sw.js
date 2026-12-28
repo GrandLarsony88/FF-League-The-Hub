@@ -1,4 +1,4 @@
-const C='storybook-preview|1798480084822',F=["./","book.enc","manifest.json","apple-touch-icon.png","icon-192.png","icon-512.png","icon-maskable-512.png"];
+const C='storybook-preview|1798480503851',F=["./","book.enc","manifest.json","apple-touch-icon.png","icon-192.png","icon-512.png","icon-maskable-512.png"];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(F.map(f=>{const u=new URL(f,self.registration.scope).href;return fetch(u,{cache:'no-store'}).then(r=>{if(r.ok)return c.put(u,r)}).catch(()=>{})}))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.split('|')[0]===C.split('|')[0]&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const q=e.request,s=self.registration.scope,k=q.url.split(/[?#]/)[0];if(q.method!=='GET'||!k.startsWith(s)||k.slice(s.length).includes('/'))return;
