@@ -3,7 +3,7 @@
 // The output has exactly the shape the relay's /nfl route already sends, so the hub doesn't change:
 //   { source, read_at, season, week, inj: { key: [status, injury, practice] }, snaps: { week: { key: pct } } (3 newest weeks),
 //     sn: { key: [last game's share, average share of earlier games, games] }, games: { week: [[away, home, kickoff ISO]] },
-//     wk: { key: { week: [standard points, receptions] } } }   (added 29/12/2026: weekly player stats, see below)
+//     st: { key: { week: [attempts, carries, targets, air yards, points without catches, catches] } } }   (brain 2.1.0, see below)
 // key = name|team, made the same way as the relay's ezKey (Rams: nflverse says LA, the hub says LAR).
 // The files are too big for a free Cloudflare Worker (10 ms of CPU), which is why this runs on GitHub instead.
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -72,6 +72,23 @@ for (const g of csv(sch.text)) {
   (games[w] = games[w] || []).push([g.away_team.slice(0, 3), g.home_team.slice(0, 3), eastern(g.gameday, g.gametime)]);
 }
 
+// Weekly stats for brain 2.1.0 (29/12/2026, Trevor: "Port brain 2.1.0 from PR 8"): { "name|team": { week: [pass attempts, carries,
+// targets, air yards, points without catches, catches] } }, from brain/build-stats.mjs (copied here so the Action needs no other file).
+// Tested on seasons the brain never saw (tests/brain_seasons.js): start/sit right 68.7% -> 69.1% (2026, ppr), best 3 free agents
+// about 1.4 points a week better. Same source, licence and credit as the rest of this file (nflverse, CC BY 4.0).
+function statCells(line) { if (!line.includes('"')) return line.split(','); const c = []; let q = false, s = ''; for (const ch of line) { if (ch === '"') q = !q; else if (ch === ',' && !q) { c.push(s); s = ''; } else s += ch; } c.push(s); return c; }
+function buildStats(text) {
+  const [h, ...rows] = text.trim().split(/\r?\n/), at = Object.fromEntries(statCells(h).map((x, i) => [x, i])), P = {};
+  for (const need of ['player_id', 'player_display_name', 'position', 'week', 'team', 'attempts', 'carries', 'targets', 'receiving_air_yards', 'receptions', 'passing_yards', 'rushing_yards', 'receiving_yards']) if (at[need] == null) throw new Error(`nflverse changed its file: no "${need}" column`);
+  for (const line of rows) { const r = statCells(line), g = k => Number(r[at[k]]) || 0; if (r[at.season_type] !== 'REG' || !POS.has(r[at.position])) continue;
+    const pts = g('passing_yards') * 0.04 + g('passing_tds') * 4 - g('passing_interceptions') * 2 + (g('rushing_yards') + g('receiving_yards')) * 0.1 + (g('rushing_tds') + g('receiving_tds') + g('special_teams_tds')) * 6 - 2 * (g('rushing_fumbles_lost') + g('receiving_fumbles_lost') + g('sack_fumbles_lost')) + 2 * (g('passing_2pt_conversions') + g('rushing_2pt_conversions') + g('receiving_2pt_conversions'));
+    const e = P[r[at.player_id]] = P[r[at.player_id]] || { last: 0, w: {} }, w = g('week');
+    if (w >= e.last) { e.last = w; e.k = key(r[at.player_display_name], r[at.team]); }   // a traded player is found under his newest team
+    e.w[w] = [g('attempts'), g('carries'), g('targets'), g('receiving_air_yards'), Math.round(pts * 10) / 10, g('receptions')]; }
+  return Object.fromEntries(Object.values(P).map(e => [e.k, e.w]));
+}
+
+// "wk" stays only while the live app (before brain 2.2.0) still reads it; remove it when 2.2.0 is live.
 // Weekly points (29/12/2026, Trevor: "add nflverse weekly player stats to Hub projections, only if they test better"). The hub's
 // brain only saw a player's points in weeks he was on a team in your leagues; filling the other weeks from these stats tested better
 // on 2026, a season the brain was never tuned on (tests/brain_seasons.js with your leagues' weeks masked: start/sit right 67.5% ->
@@ -83,9 +100,9 @@ for (const r of rowsW) { const g = k => Number(r[k]) || 0;
   const v = g('passing_yards') * 0.04 + g('passing_tds') * 4 - g('passing_interceptions') * 2 + (g('rushing_yards') + g('receiving_yards')) * 0.1 + (g('rushing_tds') + g('receiving_tds') + g('special_teams_tds')) * 6 - 2 * (g('rushing_fumbles_lost') + g('receiving_fumbles_lost') + g('sack_fumbles_lost')) + 2 * (g('passing_2pt_conversions') + g('rushing_2pt_conversions') + g('receiving_2pt_conversions'));
   (wkOut[key(r.player_display_name, lastTeam[r.player_id])] = wkOut[key(r.player_display_name, lastTeam[r.player_id])] || {})[r.week] = [Math.round(v * 10) / 10, g('receptions')]; }
 
-const out = { source: 'nflverse (github.com/nflverse/nflverse-data), CC BY 4.0', read_at: new Date(inj.modified || Date.now()).toISOString(), season, week, inj: injOut, snaps, sn, games, wk: wkOut };
+const out = { source: 'nflverse (github.com/nflverse/nflverse-data), CC BY 4.0', read_at: new Date(inj.modified || Date.now()).toISOString(), season, week, inj: injOut, snaps, sn, games, wk: wkOut, st: buildStats(sts.text) };
 if (!Object.keys(injOut).length || !wks.length) throw new Error('Nothing read: not saving.');
 const file = process.argv[2] || 'data/nfl.json', text = JSON.stringify(out);
 if (existsSync(file) && readFileSync(file, 'utf8') === text) { console.log('No change.'); process.exit(0); }
 mkdirSync(file.split('/').slice(0, -1).join('/') || '.', { recursive: true }); writeFileSync(file, text);
-console.log(`Saved ${file}: week ${week}, ${Object.keys(injOut).length} on the report, snaps weeks ${wks[0]}-${wks.at(-1)}, ${Object.keys(wkOut).length} players with weekly points, ${text.length} bytes.`);
+console.log(`Saved ${file}: week ${week}, ${Object.keys(injOut).length} on the report, snaps weeks ${wks[0]}-${wks.at(-1)}, ${Object.keys(out.st).length} players with weekly stats, ${text.length} bytes.`);
