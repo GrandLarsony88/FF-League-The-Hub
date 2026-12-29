@@ -3,6 +3,7 @@
 // The output has exactly the shape the relay's /nfl route already sends, so the hub doesn't change:
 //   { source, read_at, season, week, inj: { key: [status, injury, practice] }, snaps: { week: { key: pct } } (3 newest weeks),
 //     sn: { key: [last game's share, average share of earlier games, games] }, games: { week: [[away, home, kickoff ISO]] },
+//     wx: { 'AWAY@HOME': [°C, wind mph, rain or snow %, snow 1/0] } (open-air games in the next 3 days, see below),
 //     st: { key: { week: [attempts, carries, targets, air yards, points without catches, catches] } } }   (brain 2.1.0, see below)
 // key = name|team, made the same way as the relay's ezKey (Rams: nflverse says LA, the hub says LAR).
 // The files are too big for a free Cloudflare Worker (10 ms of CPU), which is why this runs on GitHub instead.
@@ -66,11 +67,38 @@ wks.forEach(w => { for (const [k, v] of Object.entries(byWeek[w])) if (v > 0) (a
 for (const [k, v] of Object.entries(all)) { const e = v.slice(0, -1); sn[k] = [v[v.length - 1] / 100, e.length ? Math.round(e.reduce((t, x) => t + x, 0) / e.length) / 100 : null, v.length]; }
 
 // Games: last week, this week and next, with kickoff in UTC.
-const games = {};
+const games = {}, atHome = new Set();
 for (const g of csv(sch.text)) {
   const w = Number(g.week); if (Number(g.season) !== season || w < week - 1 || w > week + 1 || !g.away_team || !g.home_team) continue;
   (games[w] = games[w] || []).push([g.away_team.slice(0, 3), g.home_team.slice(0, 3), eastern(g.gameday, g.gametime)]);
+  if (g.location === 'Home') atHome.add(g.away_team.slice(0, 3) + '@' + g.home_team.slice(0, 3));
 }
+
+// Game weather (29/12/2026, Trevor: "Plan the weather note on preview"; kept out of projections: wind and cold didn't hold up in the
+// brain project's season tests). From the US National Weather Service (api.weather.gov: open data, free for any use; every call names
+// our app; no NWS logo and nothing that hints they endorse us). Only games in the next 3 days at the 21 open-air stadiums (domes and
+// retractable roofs skipped: nflverse doesn't know if a retractable roof is open until game day; games abroad skipped). Each game:
+// [temperature °C, wind mph, chance of rain or snow %, 1 if snow is in the forecast] for the hour of kickoff. If the weather service
+// can't be reached, the rest of the file is saved as usual.
+const OPEN_AIR = { BAL:[39.278,-76.623], BUF:[42.774,-78.787], CAR:[35.226,-80.853], CHI:[41.862,-87.617], CIN:[39.095,-84.516], CLE:[41.506,-81.700],
+  DEN:[39.744,-105.020], GB:[44.501,-88.062], JAX:[30.324,-81.637], KC:[39.049,-94.484], MIA:[25.958,-80.239], NE:[42.091,-71.264], NYG:[40.814,-74.075],
+  NYJ:[40.814,-74.075], PHI:[39.901,-75.168], PIT:[40.447,-80.016], SEA:[47.595,-122.332], SF:[37.403,-121.969], TB:[27.976,-82.503], TEN:[36.166,-86.771], WAS:[38.908,-76.865] };
+const NWS_HEAD = { 'User-Agent': 'FH Football hub (github.com/GrandLarsony88/FF-League-The-Hub)', Accept: 'application/geo+json' };
+async function nws(u) { const r = await fetch(u, { headers: NWS_HEAD, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(`weather.gov ${r.status}`); return r.json(); }
+export function wxAt(periods, kick) {
+  const t = Date.parse(kick), p = (periods || []).find(x => Date.parse(x.startTime) <= t && t < Date.parse(x.endTime)); if (!p) return null;
+  const f = Number(p.temperature), c = p.temperatureUnit === 'C' ? f : (f - 32) * 5 / 9, wind = Math.max(0, ...String(p.windSpeed || '').match(/\d+/g)?.map(Number) || [0]);
+  return [Math.round(c), wind, Math.round(Number(p.probabilityOfPrecipitation?.value) || 0), /snow|flurr|sleet|wintry/i.test(p.shortForecast || '') ? 1 : 0];
+}
+async function weather(games, now = Date.now()) {
+  const out = {}, hourly = {};
+  for (const G of Object.values(games)) for (const [a, h, kick] of G) { const k = Date.parse(kick), at = OPEN_AIR[h];
+    if (!at || !atHome.has(a + '@' + h) || !(k > now) || k - now > 3 * 864e5) continue;
+    try { hourly[h] = hourly[h] || (await nws((await nws(`https://api.weather.gov/points/${at[0]},${at[1]}`)).properties.forecastHourly)).properties.periods;
+      const w = wxAt(hourly[h], kick); if (w) out[a + '@' + h] = w; } catch (e) { console.log('weather', h, e.message); } }
+  return out;
+}
+const wx = process.env.NO_WX ? {} : await weather(games).catch(e => (console.log('weather:', e.message), {}));
 
 // Weekly stats for brain 2.1.0 (29/12/2026, Trevor: "Port brain 2.1.0 from PR 8"): { "name|team": { week: [pass attempts, carries,
 // targets, air yards, points without catches, catches] } }, from brain/build-stats.mjs (copied here so the Action needs no other file).
@@ -88,9 +116,9 @@ function buildStats(text) {
   return Object.fromEntries(Object.values(P).map(e => [e.k, e.w]));
 }
 
-const out = { source: 'nflverse (github.com/nflverse/nflverse-data), CC BY 4.0', read_at: new Date(inj.modified || Date.now()).toISOString(), season, week, inj: injOut, snaps, sn, games, st: buildStats(sts.text) };
+const out = { source: 'nflverse (github.com/nflverse/nflverse-data), CC BY 4.0', read_at: new Date(inj.modified || Date.now()).toISOString(), season, week, inj: injOut, snaps, sn, games, wx, wx_source: 'US National Weather Service (weather.gov)', st: buildStats(sts.text) };
 if (!Object.keys(injOut).length || !wks.length) throw new Error('Nothing read: not saving.');
 const file = process.argv[2] || 'data/nfl.json', text = JSON.stringify(out);
 if (existsSync(file) && readFileSync(file, 'utf8') === text) { console.log('No change.'); process.exit(0); }
 mkdirSync(file.split('/').slice(0, -1).join('/') || '.', { recursive: true }); writeFileSync(file, text);
-console.log(`Saved ${file}: week ${week}, ${Object.keys(injOut).length} on the report, snaps weeks ${wks[0]}-${wks.at(-1)}, ${Object.keys(out.st).length} players with weekly stats, ${text.length} bytes.`);
+console.log(`Saved ${file}: week ${week}, ${Object.keys(injOut).length} on the report, snaps weeks ${wks[0]}-${wks.at(-1)}, ${Object.keys(out.st).length} players with weekly stats, weather for ${Object.keys(wx).length} games, ${text.length} bytes.`);
