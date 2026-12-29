@@ -64,7 +64,7 @@ async function readCode(){ let raw = ''; try { raw = localStorage.getItem(KS) ||
 const msg = (t, warn) => { const m = document.getElementById('msg'); m.textContent = t; m.className = warn ? 'warn' : ''; };
 let box;
 async function open(code, saved, who){
-  const btn = document.getElementById('go'); btn.disabled = true; msg('Opening…'); if (saved) document.documentElement.classList.add('splash');
+  const btn = document.getElementById('go'); if (!btn) return; btn.disabled = true; msg('Opening…'); if (saved) document.documentElement.classList.add('splash');
   try {
     const Z = typeof DecompressionStream === 'function', get = f => fetch(f, { cache:'no-store' }).then(r => { if (!r.ok) throw new Error('fetch'); return r.json(); });
     box = box || await (Z ? get('hubz.enc').catch(() => get('hub.enc')) : get('hub.enc'));
@@ -76,6 +76,8 @@ async function open(code, saved, who){
     if (who) try { localStorage.setItem('ffhub_username', who); } catch {}
     document.open(); document.write(html); document.close();
   } catch (e) {
+    // 28/12/2026: once the hub has been written in, the door is gone: a late error must not touch it or forget the saved code.
+    if (!document.getElementById('door') || !btn) return;
     btn.disabled = false; document.documentElement.classList.remove('splash'); document.getElementById('door').hidden = false;
     if (e && e.message === 'fetch') return msg('The hub could not be loaded. Check your connection and try again.', true);
     try { localStorage.removeItem(KS); if (!PV) localStorage.removeItem(K); } catch {}
