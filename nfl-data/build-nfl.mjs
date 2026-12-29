@@ -88,19 +88,7 @@ function buildStats(text) {
   return Object.fromEntries(Object.values(P).map(e => [e.k, e.w]));
 }
 
-// "wk" stays only while the live app (before brain 2.2.0) still reads it; remove it when 2.2.0 is live.
-// Weekly points (29/12/2026, Trevor: "add nflverse weekly player stats to Hub projections, only if they test better"). The hub's
-// brain only saw a player's points in weeks he was on a team in your leagues; filling the other weeks from these stats tested better
-// on 2026, a season the brain was never tuned on (tests/brain_seasons.js with your leagues' weeks masked: start/sit right 67.5% ->
-// 68.6% ppr, 64.9% -> 65.9% half; the 3 best free agents about 0.6 points a week more). Standard scoring, the same sum as that test;
-// the hub adds half or a full point a catch. Keyed by the player's latest team.
-const wkOut = {}, lastTeam = {}, rowsW = csv(sts.text).filter(r => Number(r.season) === season && r.season_type === 'REG' && POS.has(r.position) && r.player_display_name);
-rowsW.sort((a, b) => Number(a.week) - Number(b.week)).forEach(r => lastTeam[r.player_id] = r.team);
-for (const r of rowsW) { const g = k => Number(r[k]) || 0;
-  const v = g('passing_yards') * 0.04 + g('passing_tds') * 4 - g('passing_interceptions') * 2 + (g('rushing_yards') + g('receiving_yards')) * 0.1 + (g('rushing_tds') + g('receiving_tds') + g('special_teams_tds')) * 6 - 2 * (g('rushing_fumbles_lost') + g('receiving_fumbles_lost') + g('sack_fumbles_lost')) + 2 * (g('passing_2pt_conversions') + g('rushing_2pt_conversions') + g('receiving_2pt_conversions'));
-  (wkOut[key(r.player_display_name, lastTeam[r.player_id])] = wkOut[key(r.player_display_name, lastTeam[r.player_id])] || {})[r.week] = [Math.round(v * 10) / 10, g('receptions')]; }
-
-const out = { source: 'nflverse (github.com/nflverse/nflverse-data), CC BY 4.0', read_at: new Date(inj.modified || Date.now()).toISOString(), season, week, inj: injOut, snaps, sn, games, wk: wkOut, st: buildStats(sts.text) };
+const out = { source: 'nflverse (github.com/nflverse/nflverse-data), CC BY 4.0', read_at: new Date(inj.modified || Date.now()).toISOString(), season, week, inj: injOut, snaps, sn, games, st: buildStats(sts.text) };
 if (!Object.keys(injOut).length || !wks.length) throw new Error('Nothing read: not saving.');
 const file = process.argv[2] || 'data/nfl.json', text = JSON.stringify(out);
 if (existsSync(file) && readFileSync(file, 'utf8') === text) { console.log('No change.'); process.exit(0); }
