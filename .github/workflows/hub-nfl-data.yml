@@ -1,0 +1,28 @@
+# FH Football hub: rebuild nfl-data/nfl.json from nflverse-data (CC BY 4.0) every 3 hours. The hub's relay reads it on its own timer.
+# Source of truth: the private workshop repo, nfl-data/. Only this file and nfl-data/ are the hub's; nothing else here is touched.
+name: Hub NFL data
+on:
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: hub-nfl-data
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node nfl-data/build-nfl.mjs nfl-data/nfl.json
+      - name: Save if changed
+        run: |
+          git add nfl-data/nfl.json
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git -c user.name=GrandLarsony88 -c user.email=GrandLarsony88@users.noreply.github.com commit -m "Hub NFL data: nflverse injuries, snaps and kickoffs"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 10; done; exit 1
