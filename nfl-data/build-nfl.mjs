@@ -46,18 +46,25 @@ function eastern(day, time) {
 }
 
 const season = Number(process.env.SEASON) || (() => { const n = new Date(); return n.getUTCMonth() < 2 ? n.getUTCFullYear() - 1 : n.getUTCFullYear(); })();
-const [inj, snp, sch, sts] = await Promise.all([get(`injuries/injuries_${season}.csv`), get(`snap_counts/snap_counts_${season}.csv`), get('schedules/games.csv'), get(`stats_player/stats_player_week_${season}.csv`)]);
+// Draft-day test (30/12/2026): from March the season is the next one, and nflverse has no injury, snap or stats file for it until
+// about September. Before, every run failed and the file kept January's injury report, which the relay passed on as new. Now, while the
+// season's injury file isn't out, a clean pre-season file is saved: no injury tags, snaps or stats, and week 1's kickoffs once the
+// schedule has them. Mid-season, a missing file still fails the run, so a bad read never replaces good data.
+const opt = path => get(path).catch(e => { if (/: 404$/.test(e.message)) return null; throw e; });
+const [inj, snp, sch, sts] = await Promise.all([opt(`injuries/injuries_${season}.csv`), opt(`snap_counts/snap_counts_${season}.csv`), get('schedules/games.csv'), opt(`stats_player/stats_player_week_${season}.csv`)]);
+const preseason = !inj;
+if (!preseason && (!snp || !sts)) throw new Error('The injury report is out but the snap counts or weekly stats are missing: not saving.');
 
 // The injury report: the newest week in the file, fantasy positions only.
-const I = csv(inj.text).filter(r => Number(r.season) === season);
-const week = Math.max(...I.map(r => Number(r.week) || 0));
+const I = preseason ? [] : csv(inj.text).filter(r => Number(r.season) === season);
+const week = preseason ? 0 : Math.max(...I.map(r => Number(r.week) || 0));
 const injOut = {};
 for (const r of I) if (Number(r.week) === week && POS.has(r.position) && r.full_name)
   injOut[key(r.full_name, r.team)] = [r.report_status || null, r.report_primary_injury || r.practice_primary_injury || null, r.practice_status || null];
 
 // Snap shares: every week of the season, players with an offensive snap.
 const byWeek = {};
-for (const r of csv(snp.text)) {
+for (const r of preseason ? [] : csv(snp.text)) {
   if (Number(r.season) !== season || !POS.has(r.position) || !r.player || !(Number(r.offense_snaps) > 0)) continue;
   (byWeek[r.week] = byWeek[r.week] || {})[key(r.player, r.team)] = Math.round((Number(r.offense_pct) || 0) * 100);
 }
@@ -116,9 +123,9 @@ function buildStats(text) {
   return Object.fromEntries(Object.values(P).map(e => [e.k, e.w]));
 }
 
-const out = { source: 'nflverse (github.com/nflverse/nflverse-data), CC BY 4.0', read_at: new Date(inj.modified || Date.now()).toISOString(), season, week, inj: injOut, snaps, sn, games, wx, wx_source: 'US National Weather Service (weather.gov)', st: buildStats(sts.text) };
-if (!Object.keys(injOut).length || !wks.length) throw new Error('Nothing read: not saving.');
+const out = { source: 'nflverse (github.com/nflverse/nflverse-data), CC BY 4.0', read_at: new Date((preseason ? sch : inj).modified || Date.now()).toISOString(), season, week, ...(preseason ? { preseason: true } : {}), inj: injOut, snaps, sn, games, wx, wx_source: 'US National Weather Service (weather.gov)', st: preseason ? {} : buildStats(sts.text) };
+if (!preseason && (!Object.keys(injOut).length || !wks.length)) throw new Error('Nothing read: not saving.');
 const file = process.argv[2] || 'data/nfl.json', text = JSON.stringify(out);
 if (existsSync(file) && readFileSync(file, 'utf8') === text) { console.log('No change.'); process.exit(0); }
 mkdirSync(file.split('/').slice(0, -1).join('/') || '.', { recursive: true }); writeFileSync(file, text);
-console.log(`Saved ${file}: week ${week}, ${Object.keys(injOut).length} on the report, snaps weeks ${wks[0]}-${wks.at(-1)}, ${Object.keys(out.st).length} players with weekly stats, weather for ${Object.keys(wx).length} games, ${text.length} bytes.`);
+console.log(`Saved ${file}: week ${week}, ${Object.keys(injOut).length} on the report, snaps ${wks.length ? `weeks ${wks[0]}-${wks.at(-1)}` : 'none yet'}, ${Object.keys(out.st).length} players with weekly stats, weather for ${Object.keys(wx).length} games, ${text.length} bytes.`);
