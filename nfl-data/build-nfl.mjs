@@ -53,7 +53,10 @@ const season = Number(process.env.SEASON) || (() => { const n = new Date(); retu
 const opt = path => get(path).catch(e => { if (/: 404$/.test(e.message)) return null; throw e; });
 const [inj, snp, sch, sts] = await Promise.all([opt(`injuries/injuries_${season}.csv`), opt(`snap_counts/snap_counts_${season}.csv`), get('schedules/games.csv'), opt(`stats_player/stats_player_week_${season}.csv`)]);
 const preseason = !inj;
-if (!preseason && (!snp || !sts)) throw new Error('The injury report is out but the snap counts or weekly stats are missing: not saving.');
+// Season test (30/12/2026): week 1's injury report comes out before any game is played, so there are no snap counts or stats yet.
+// Before, the job refused to save all of week 1 and the hub showed no injury report. Now week 1 saves the report alone.
+const wk1 = !preseason && Math.max(...csv(inj.text).filter(r => Number(r.season) === season).map(r => Number(r.week) || 0)) <= 1;
+if (!preseason && !wk1 && (!snp || !sts)) throw new Error('The injury report is out but the snap counts or weekly stats are missing: not saving.');
 
 // The injury report: the newest week in the file, fantasy positions only.
 const I = preseason ? [] : csv(inj.text).filter(r => Number(r.season) === season);
@@ -64,7 +67,7 @@ for (const r of I) if (Number(r.week) === week && POS.has(r.position) && r.full_
 
 // Snap shares: every week of the season, players with an offensive snap.
 const byWeek = {};
-for (const r of preseason ? [] : csv(snp.text)) {
+for (const r of preseason || !snp ? [] : csv(snp.text)) {
   if (Number(r.season) !== season || !POS.has(r.position) || !r.player || !(Number(r.offense_snaps) > 0)) continue;
   (byWeek[r.week] = byWeek[r.week] || {})[key(r.player, r.team)] = Math.round((Number(r.offense_pct) || 0) * 100);
 }
@@ -123,8 +126,8 @@ function buildStats(text) {
   return Object.fromEntries(Object.values(P).map(e => [e.k, e.w]));
 }
 
-const out = { source: 'nflverse (github.com/nflverse/nflverse-data), CC BY 4.0', read_at: new Date((preseason ? sch : inj).modified || Date.now()).toISOString(), season, week, ...(preseason ? { preseason: true } : {}), inj: injOut, snaps, sn, games, wx, wx_source: 'US National Weather Service (weather.gov)', st: preseason ? {} : buildStats(sts.text) };
-if (!preseason && (!Object.keys(injOut).length || !wks.length)) throw new Error('Nothing read: not saving.');
+const out = { source: 'nflverse (github.com/nflverse/nflverse-data), CC BY 4.0', read_at: new Date((preseason ? sch : inj).modified || Date.now()).toISOString(), season, week, ...(preseason ? { preseason: true } : {}), inj: injOut, snaps, sn, games, wx, wx_source: 'US National Weather Service (weather.gov)', st: preseason || !sts ? {} : buildStats(sts.text) };
+if (!preseason && (!Object.keys(injOut).length || (!wks.length && !wk1))) throw new Error('Nothing read: not saving.');
 const file = process.argv[2] || 'data/nfl.json', text = JSON.stringify(out);
 if (existsSync(file) && readFileSync(file, 'utf8') === text) { console.log('No change.'); process.exit(0); }
 mkdirSync(file.split('/').slice(0, -1).join('/') || '.', { recursive: true }); writeFileSync(file, text);
