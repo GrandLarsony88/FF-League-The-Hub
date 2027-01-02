@@ -54,8 +54,10 @@ let SK; const sealKey = () => SK || (SK = new Promise((res, rej) => { const r = 
     g.onsuccess = async () => { if (g.result) return res(g.result);
       try { const k = await crypto.subtle.generateKey({ name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
         const t = db.transaction('k', 'readwrite'); t.objectStore('k').put(k, 'dev'); t.oncomplete = () => res(k); t.onerror = () => rej(t.error); } catch (e) { rej(e); } }; }; }));
+// 2/1/2027: if the phone's space for this site is full, the hub's own caches (re-read any time) make room, so the code and username always save.
+const roomFor = f => { try { f(); } catch { try { Object.keys(localStorage).filter(x => /^ffhub_(players2?|proj_|hp[0-9]*_|dd|fc_|gv_|sched|wkd_|nfl$)/.test(x)).forEach(x => localStorage.removeItem(x)); f(); } catch {} } };
 async function saveCode(c){ try { const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name:'AES-GCM', iv }, await sealKey(), new TextEncoder().encode(c)));
-  localStorage.setItem(KS, 'S1.' + b64(iv) + '.' + b64(ct)); if (!PV) localStorage.removeItem(K); } catch {} }
+  roomFor(() => localStorage.setItem(KS, 'S1.' + b64(iv) + '.' + b64(ct))); if (!PV) localStorage.removeItem(K); } catch {} }
 // The preview door shares this phone's storage with the live one, so it leaves the live door's plain copy alone.
 const KS = 'ffhub_s_invite', PV = location.pathname.includes('/preview/');
 async function readCode(){ let raw = ''; try { raw = localStorage.getItem(KS) || localStorage.getItem(K) || ''; } catch {}
@@ -73,7 +75,7 @@ async function open(code, saved, who){
     const raw = await crypto.subtle.decrypt({ name:'AES-GCM', iv:unb64(box.iv) }, key, unb64(box.data));
     const html = box.z === 'gzip' ? await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(raw);
     await saveCode(norm(code));
-    if (who) try { localStorage.setItem('ffhub_username', who); } catch {}
+    if (who) roomFor(() => localStorage.setItem('ffhub_username', who));
     document.open(); document.write(html); document.close();
   } catch (e) {
     // 28/12/2026: once the hub has been written in, the door is gone: a late error must not touch it or forget the saved code.
@@ -96,5 +98,5 @@ const NK = 'ffhub_notice', NV = '4', NOK = ['4'];
 let agreed = false; try { agreed = NOK.includes(localStorage.getItem(NK)); } catch {}
 const start = async () => { const saved = await readCode(); if (saved) open(saved, true); else document.getElementById('door').hidden = false; };
 if (agreed) start(); else document.getElementById('notice').hidden = false;
-document.getElementById('ok').addEventListener('click', () => { try { localStorage.setItem(NK, NV); } catch {} document.getElementById('notice').hidden = true; start(); });
+document.getElementById('ok').addEventListener('click', () => { roomFor(() => localStorage.setItem(NK, NV)); document.getElementById('notice').hidden = true; start(); });
 </script></body></html>
